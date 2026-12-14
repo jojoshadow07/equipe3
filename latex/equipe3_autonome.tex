@@ -1,0 +1,39 @@
+% =====================================================================
+% equipe3_autonome.tex : compile la partie de l'équipe 3 seule (relecture).
+% Le rapport final n'utilise pas ce fichier : il fait \input{equipe3_section}.
+% Compilateur : pdfLaTeX, puis BibTeX, puis pdfLaTeX deux fois
+% (Overleaf le fait tout seul).
+% =====================================================================
+\documentclass[11pt,a4paper]{article}
+
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage[french]{babel}
+\usepackage[margin=2.5cm]{geometry}
+
+\input{preambule_equipe3}
+
+\usepackage[hidelinks]{hyperref}
+
+\title{Projet G -- Analyse du package \texttt{joineR}\\[4pt]
+\large Partie de l'équipe 3 : modèle conjoint, erreurs standards,\\
+manipulation des données, graphiques et comparaison des modèles}
+\author{Équipe 3}
+\date{\today}
+
+\begin{document}
+
+\maketitle
+\tableofcontents
+\clearpage
+
+\input{equipe3_section}
+
+% Suivi interne de l'équipe : à retirer du rapport final
+\input{equipe3_checklist}
+
+\bibliographystyle{plain}
+\bibliography{references_equipe3}
+
+\end{document}

@@ -1,0 +1,1398 @@
+\section{Équipe 3 : 16 fonctions de joineR et comparaison des modèles}
+\label{e3}
+
+Toutes les sorties chiffrées de cette partie sont \textbf{réelles} : elles viennent de l'exécution de \texttt{run\_\allowbreak{}equipe3.\allowbreak{}R} (R 4.6.2, joineR 1.2.9 \cite{joineR}, Windows 11). Le journal complet est dans \texttt{sorties/\allowbreak{}sortie\_\allowbreak{}run\_\allowbreak{}equipe3.\allowbreak{}txt} et les figures dans \texttt{sorties/\allowbreak{}figures/}. Les graines aléatoires sont fixées : une nouvelle exécution redonne les mêmes chiffres (seuls les temps de calcul varient selon la machine).
+
+\textbf{Vocabulaire utilisé partout}
+
+\begin{itemize}
+  \item \emph{Marqueur longitudinal} : variable mesurée plusieurs fois sur chaque patient (ici \texttt{log.\allowbreak{}lvmi}, le logarithme de l'indice de masse ventriculaire gauche, LVMI). Un LVMI élevé signifie un cœur épaissi (hypertrophie).
+  \item \emph{Événement} : le décès (\texttt{status = 1}) ; \emph{censure} : patient perdu de vue ou vivant en fin de suivi (\texttt{status = 0}).
+  \item \emph{Effet aléatoire} : écart propre à un patient par rapport à la moyenne de son groupe (ex. un patient dont le LVMI est durablement au-dessus de la moyenne).
+  \item \emph{HR (hazard ratio, rapport de risques instantanés)} : exp(coefficient) dans un modèle de Cox. HR = 1,2 signifie un risque instantané multiplié par 1,2 (+20 \%).
+  \item \emph{SE} : erreur standard (incertitude d'une estimation). \emph{IC 95 \%} : intervalle de confiance à 95 \%.
+\end{itemize}
+
+\subsection{Étape 0 : vérifications avant d'écrire}
+\label{e3-1}
+
+\subsubsection{Versions}
+\label{e3-1-1}
+
+\begin{SaveVerbatim}{eTroisSV}
+joineR 1.2.9 | survival 3.8.12 | nlme 3.1.171
+R version 4.6.2 (2026-10-29 ucrt), Platform: x86_64-w64-mingw32/x64, Windows 11 x64
+other attached packages: nlme_3.1-171  survival_3.8-12  joineR_1.2.9
+loaded via a namespace: generics_0.1.4  statmod_1.5.2  lattice_0.23-1  Matrix_1.7-6
+\end{SaveVerbatim}
+\eTroisSortie{eTroisSV}
+
+\subsubsection{Signatures vérifiées}
+\label{e3-1-2}
+
+Signatures lues avec \texttt{args()} ; méthodes S3 lues avec \texttt{getNamespaceInfo("joineR",\allowbreak{} "S3methods")}.
+
+{\small
+\begin{xltabular}{\linewidth}{@{}lL@{}}
+\toprule
+\textbf{Fonction} & \textbf{Signature exacte (joineR 1.2.9)} \\
+\midrule
+\endhead
+\texttt{joint} & \texttt{joint(\allowbreak{}data, long.\allowbreak{}formula, surv.\allowbreak{}formula, model = c(\allowbreak{}"intslope",\allowbreak{}"int",\allowbreak{}"quad"), sepassoc = FALSE, longsep = FALSE, survsep = FALSE, gpt = 3, lgpt = 10, max.\allowbreak{}it = 200, tol = 0.\allowbreak{}001, verbose = FALSE)} \\
+\texttt{jointSE} & \texttt{jointSE(\allowbreak{}fitted, n.\allowbreak{}boot, gpt = 3, lgpt = 10, max.\allowbreak{}it = 200, tol = 0.\allowbreak{}001, print.\allowbreak{}detail = FALSE)} \\
+\texttt{summary.\allowbreak{}joint} & \texttt{summary(\allowbreak{}object, variance = TRUE, .\allowbreak{}.\allowbreak{}.\allowbreak{})} \\
+\texttt{tidy.\allowbreak{}joint} & \texttt{tidy(\allowbreak{}x, se = NULL, conf.\allowbreak{}int = FALSE, conf.\allowbreak{}level = 0.\allowbreak{}95, .\allowbreak{}.\allowbreak{}.\allowbreak{})} \\
+\texttt{glance.\allowbreak{}joint} & \texttt{glance(\allowbreak{}x, .\allowbreak{}.\allowbreak{}.\allowbreak{})} \\
+\texttt{simjoint} & \texttt{simjoint(\allowbreak{}n = 500, model = c(\allowbreak{}"intslope",\allowbreak{}"int",\allowbreak{}"quad"), sepassoc = FALSE, ntms = 5, b1 = c(\allowbreak{}1,\allowbreak{}1,\allowbreak{}1,\allowbreak{}1), b2 = c(\allowbreak{}1,\allowbreak{}1), gamma = c(\allowbreak{}1,\allowbreak{}0.\allowbreak{}1), sigu, vare = 0.\allowbreak{}01, theta0 = -3, theta1 = 1, censoring = TRUE, censlam = exp(\allowbreak{}-3), truncation = FALSE, trunctime = max(\allowbreak{}ntms), gridstep = 0.\allowbreak{}01)} \\
+\texttt{to.\allowbreak{}balanced} & \texttt{to.\allowbreak{}balanced(\allowbreak{}data, id.\allowbreak{}col, time.\allowbreak{}col, Y.\allowbreak{}col, other.\allowbreak{}col = NA)} \\
+\texttt{to.\allowbreak{}unbalanced} & \texttt{to.\allowbreak{}unbalanced(\allowbreak{}data, id.\allowbreak{}col, times, Y.\allowbreak{}col, other.\allowbreak{}col = NA)} \\
+\texttt{summarybal} & \texttt{summarybal(\allowbreak{}object, Y.\allowbreak{}col, times, use = "all.\allowbreak{}obs", na.\allowbreak{}rm, .\allowbreak{}.\allowbreak{}.\allowbreak{})} \\
+\texttt{subset.\allowbreak{}jointdata} & \texttt{subset(\allowbreak{}x, subj.\allowbreak{}subset, .\allowbreak{}.\allowbreak{}.\allowbreak{})} \\
+\texttt{sample.\allowbreak{}jointdata} & \texttt{sample.\allowbreak{}jointdata(\allowbreak{}x, size, replace = FALSE)} (fonction exportée, pas une méthode S3) \\
+\texttt{summary.\allowbreak{}jointdata} & \texttt{summary(\allowbreak{}object, .\allowbreak{}.\allowbreak{}.\allowbreak{})} \\
+\texttt{plot.\allowbreak{}jointdata} & \texttt{plot(\allowbreak{}x, Y.\allowbreak{}col, type, xlab, xlim = NULL, ylim = NULL, main = NA, pty, .\allowbreak{}.\allowbreak{}.\allowbreak{})} \\
+\texttt{lines.\allowbreak{}jointdata} & \texttt{lines(\allowbreak{}x, Y.\allowbreak{}col, .\allowbreak{}.\allowbreak{}.\allowbreak{})} \\
+\texttt{points.\allowbreak{}jointdata} & \texttt{points(\allowbreak{}x, Y.\allowbreak{}col, .\allowbreak{}.\allowbreak{}.\allowbreak{})} \\
+\texttt{plot.\allowbreak{}vargm} & \texttt{plot(\allowbreak{}x, smooth = FALSE, bdw = NULL, follow.\allowbreak{}time = NULL, points = TRUE, .\allowbreak{}.\allowbreak{}.\allowbreak{})} \\
+\bottomrule
+\end{xltabular}}
+
+\texttt{methods(\allowbreak{}class = "joint")} : \texttt{glance}, \texttt{summary}, \texttt{tidy}. \texttt{methods(\allowbreak{}class = "jointdata")} : \texttt{lines}, \texttt{plot}, \texttt{points}, \texttt{subset}, \texttt{summary}. \texttt{methods(\allowbreak{}class = "vargm")} : \texttt{plot}.
+
+\textbf{tidy et glance} existent bien dans la version 1.2.9 (ajoutés dans cette version d'après \texttt{NEWS.\allowbreak{}md}). Les génériques \texttt{tidy(\allowbreak{})} et \texttt{glance(\allowbreak{})} viennent du paquet \textbf{generics} et sont ré-exportés par joineR : il n'est pas nécessaire de charger broom. \texttt{Surv(\allowbreak{})} est ré-exporté depuis survival.
+
+\subsubsection{Écarts constatés entre l'aide et le comportement réel}
+\label{e3-1-3}
+
+Chaque point a été vérifié en exécutant le code ou en lisant le code source de la fonction.
+
+\begin{enumerate}
+  \item \textbf{Bug de \texttt{tidy.\allowbreak{}joint(\allowbreak{})} avec \texttt{se =}} : les SE sont reliées aux paramètres par leur nom seul. hs, age et sex sont dans les deux sous-modèles, donc les 3 lignes de survie reçoivent la SE et l'IC du sous-modèle longitudinal (voir \ref{e3-3-4}). Corrigé dans \texttt{e3\_\allowbreak{}tidy.\allowbreak{}joint(\allowbreak{})}.
+  \item \textbf{\texttt{?joint.\allowbreak{}object}} annonce \texttt{sigama.\allowbreak{}z}, \texttt{log.\allowbreak{}lik} et \texttt{sep.\allowbreak{}loglike} ; les vrais noms sont \texttt{sigma.\allowbreak{}z}, \texttt{loglik} et \texttt{sep.\allowbreak{}loglik}. L'aide dit que \texttt{sigma.\allowbreak{}z} est un « residual standard error » : c'est en fait une \textbf{variance} (\texttt{summary(\allowbreak{}variance = FALSE)} en prend la racine).
+  \item \textbf{\texttt{?sample.\allowbreak{}jointdata}} dit que \texttt{replace = TRUE} par défaut ; la signature et le code disent \texttt{replace = FALSE}.
+  \item \textbf{\texttt{?mental}} annonce 100 patients et \texttt{treat} codé 0/1 ; les données contiennent \textbf{150 patients} et \texttt{treat} codé \textbf{1, 2, 3} (50 par groupe).
+  \item \textbf{\texttt{?simjoint}} décrit \texttt{vare} comme un écart-type ; le code l'utilise comme une \textbf{variance} (\texttt{sqrt(\allowbreak{}vare) * rnorm(\allowbreak{})}). La valeur par défaut \texttt{gamma = c(\allowbreak{}1, 0.\allowbreak{}1)} déclenche un avertissement quand \texttt{sepassoc = FALSE} (il faut un seul gamma).
+  \item \textbf{\texttt{summary.\allowbreak{}joint(\allowbreak{})}} affiche le résumé puis renvoie l'objet de façon invisible. Il n'existe pas de méthode \texttt{print.\allowbreak{}summary.\allowbreak{}joint} : \texttt{print(\allowbreak{}summary(\allowbreak{}fit))} affiche toute la liste, données comprises.
+  \item \textbf{\texttt{plot.\allowbreak{}jointdata(\allowbreak{})}} fixe \texttt{ylab = "value"} : passer \texttt{ylab} provoque l'erreur \texttt{formal argument "ylab" matched by multiple actual arguments} (vérifié).
+  \item \textbf{\texttt{UniqueVariables(\allowbreak{})}} (fonction de l'équipe 2) ne garde pas l'ordre des colonnes demandé : \texttt{c(\allowbreak{}"surv.\allowbreak{}time", "cens.\allowbreak{}ind")} donne \texttt{id, cens.\allowbreak{}ind, surv.\allowbreak{}time}. Il ne faut donc pas repérer le statut par sa position.
+  \item \textbf{\texttt{variogram(\allowbreak{})}} a un coût quadratique (boucle sur toutes les paires de sujets) : environ 15 à 20 s sur heart.valve (988 mesures).
+  \item \textbf{\texttt{?heart.\allowbreak{}valve}} décrit \texttt{hs} comme un code 1/0 ; dans les données, c'est un facteur à deux modalités : \texttt{Homograft} (référence) et \texttt{Stentless valve}.
+\end{enumerate}
+
+\subsection{Contrat d'objets avec l'équipe 2}
+\label{e3-2}
+
+{\footnotesize
+\begin{xltabular}{\linewidth}{@{}llLLL@{}}
+\toprule
+\textbf{Nom de l'objet} & \textbf{Classe} & \textbf{Créé par} & \textbf{Fonction qui le crée} & \textbf{Utilisé par} \\
+\midrule
+\endhead
+\texttt{heart.\allowbreak{}valve.\allowbreak{}jd} & \texttt{jointdata} & Équipe 2 (à défaut : \texttt{00\_\allowbreak{}objets\_\allowbreak{}communs.\allowbreak{}R}) & \texttt{jointdata(\allowbreak{})} + \texttt{UniqueVariables(\allowbreak{})} & P1 (joint), P2 (subset, sample, summary), P3 (graphiques, comparaison) \\
+\texttt{heart.\allowbreak{}vgm} & \texttt{vargm} & Équipe 2 (à défaut : \texttt{00\_\allowbreak{}objets\_\allowbreak{}communs.\allowbreak{}R}) & \texttt{variogram(\allowbreak{})} & P3 (\texttt{plot.\allowbreak{}vargm}, lecture du variogramme) \\
+\texttt{fit.\allowbreak{}joint} & \texttt{joint} & Équipe 3, personne 1 & \texttt{joint(\allowbreak{}.\allowbreak{}.\allowbreak{}.\allowbreak{}, model = "intslope")} & P1, P2 (\texttt{jointSE}), P3 (comparaison) \\
+\texttt{fit.\allowbreak{}joint.\allowbreak{}se} & \texttt{data.\allowbreak{}frame} & Équipe 3, personne 2 & \texttt{jointSE(\allowbreak{}fit.\allowbreak{}joint, n.\allowbreak{}boot = 30)} & P1 (\texttt{tidy}), P3 (comparaison) \\
+\bottomrule
+\end{xltabular}}
+
+\textbf{Contenu attendu de \texttt{heart.\allowbreak{}valve.\allowbreak{}jd}} (comme dans les exemples de l'aide de joineR) :
+
+\begin{itemize}
+  \item \texttt{longitudinal} : \texttt{num}, \texttt{time}, \texttt{log.\allowbreak{}lvmi} (988 lignes) ;
+  \item \texttt{survival} : \texttt{num}, \texttt{fuyrs}, \texttt{status} (256 lignes) ;
+  \item \texttt{baseline} : \texttt{num}, \texttt{age}, \texttt{hs}, \texttt{sex} (256 lignes) ;
+  \item \texttt{id.\allowbreak{}col = "num"}, \texttt{time.\allowbreak{}col = "time"}.
+\end{itemize}
+
+\texttt{00\_\allowbreak{}objets\_\allowbreak{}communs.\allowbreak{}R} crée chaque objet seulement s'il n'existe pas déjà (\texttt{if (\allowbreak{}!exists(\allowbreak{}"heart.\allowbreak{}valve.\allowbreak{}jd")) .\allowbreak{}.\allowbreak{}.}). Il vérifie ensuite ces colonnes et s'arrête avec un message clair s'il en manque. Notre travail tourne donc avant comme après la livraison de l'équipe 2.
+
+\textbf{\texttt{heart.\allowbreak{}vgm} est calculé sur des résidus}, pas sur les mesures brutes. Ce sont les résidus d'un modèle de moyenne par moindres carrés : \texttt{lm(\allowbreak{}log.\allowbreak{}lvmi \textasciitilde{} time + hs + age + sex)}. Le variogramme sert à étudier la structure de \textbf{variance et de corrélation} : il faut d'abord retirer la tendance moyenne, sinon elle se mélange à la variabilité. Sur les mesures brutes, on obtiendrait sigma2 = 0,142 au lieu de 0,135.
+
+\textbf{Choix des jeux de données}
+
+{\small
+\begin{xltabular}{\linewidth}{@{}LlL@{}}
+\toprule
+\textbf{Fonction(s)} & \textbf{Jeu} & \textbf{Raison} \\
+\midrule
+\endhead
+joint, jointSE, summary, tidy, glance, subset, sample, summary.jointdata, graphiques, comparaison & \texttt{heart.\allowbreak{}valve} & Un marqueur répété (log.lvmi) et une survie (54 décès sur 256 patients) : c'est l'exemple de référence de l'aide de joineR (étude de Lim et al. \cite{lim2008}), et un ajustement prend moins d'une seconde. \\
+to.unbalanced, to.balanced, summarybal & \texttt{mental} & Seul jeu \textbf{équilibré} : 6 temps fixes (semaines 0, 1, 2, 4, 6, 8), une colonne par temps. \\
+simjoint & données simulées & La fonction crée ses propres données. \\
+(non utilisés) & \texttt{liver}, \texttt{epileptic}, \texttt{aids} & \texttt{epileptic} a deux causes de sortie (risques concurrents) : joint() passerait à un autre modèle. \texttt{liver} est plus lourd (488 sujets, la vignette prévoit \texttt{max.\allowbreak{}it = 1000}). Ces jeux restent à l'équipe 2 pour la description. \\
+\bottomrule
+\end{xltabular}}
+
+\subsection{Personne 1 : modèle conjoint}
+\label{e3-3}
+
+\subsubsection{\texorpdfstring{\texttt{joint(\allowbreak{})}}{joint()}}
+\label{e3-3-1}
+
+\textbf{1. À quoi elle sert.} \texttt{joint(\allowbreak{})} ajuste un \textbf{modèle conjoint} : un modèle linéaire mixte pour le marqueur répété et un modèle de Cox pour le temps jusqu'au décès, estimés \textbf{ensemble}. Les deux sous-modèles partagent les mêmes effets aléatoires (association latente). C'est utile quand la sortie d'étude (ici le décès) dépend du niveau du marqueur : une analyse séparée serait alors biaisée. L'estimation se fait par maximum de vraisemblance avec l'algorithme EM (Expectation-Maximisation) ; les effets aléatoires sont intégrés par quadrature de Gauss-Hermite.
+
+\textbf{Le modèle} (Henderson, Diggle et Dobson 2000 \cite{henderson2000} ; Wulfsohn et Tsiatis 1997 \cite{wulfsohn1997}). Pour le patient $i$ mesuré au temps $t_{ij}$ :
+
+\emph{Sous-modèle longitudinal (modèle linéaire mixte)}
+\[
+Y_{ij} = \underbrace{\beta_{10} + \beta_{11}\, t_{ij} + \beta_{12}\,\text{hs}_i + \beta_{13}\,\text{age}_i + \beta_{14}\,\text{sex}_i}_{\text{effets fixes } x_{1i}(t)^\top\beta_1} + \underbrace{U_{0i} + U_{1i}\, t_{ij}}_{W_{1i}(t_{ij})} + \varepsilon_{ij}
+\]
+avec $(U_{0i}, U_{1i}) \sim N(0, \Sigma_u)$ (effets aléatoires) et $\varepsilon_{ij} \sim N(0, \sigma_z^2)$ (erreur de mesure).
+
+\emph{Sous-modèle de survie (Cox, risque de base non spécifié)}
+\[
+\lambda_i(t) = \lambda_0(t)\, \exp\{\beta_{21}\,\text{hs}_i + \beta_{22}\,\text{age}_i + \beta_{23}\,\text{sex}_i + W_{2i}(t)\}
+\]
+$\lambda_0(t)$ n'a pas de forme imposée : il est estimé de façon non paramétrique, avec un saut à chaque temps de décès.
+
+\emph{Association latente} : $W_{2i}(t) = \gamma\, W_{1i}(t) = \gamma\,(U_{0i} + U_{1i}\, t)$.
+
+$\gamma$ mesure le lien entre les deux processus. Si $\gamma = 0$, les deux modèles sont indépendants et reviennent aux analyses séparées. Si $\gamma > 0$, un patient dont la trajectoire latente est au-dessus de la moyenne de son groupe a un risque de décès plus élevé.
+
+\textbf{Les 3 structures (\texttt{model =}) et \texttt{sepassoc}}
+
+{\small
+\begin{xltabular}{\linewidth}{@{}lLL@{}}
+\toprule
+\textbf{\texttt{model}} & \textbf{$W_{1i}(t)$} & \textbf{Idée} \\
+\midrule
+\endhead
+\texttt{"int"} & $U_{0i}$ & Chaque patient a son niveau propre, constant dans le temps. \\
+\texttt{"intslope"} (défaut) & $U_{0i} + U_{1i} t$ & Niveau \textbf{et} pente propres à chaque patient. \\
+\texttt{"quad"} & $U_{0i} + U_{1i} t + U_{2i} t^2$ & Ajoute une courbure propre à chaque patient. \\
+\bottomrule
+\end{xltabular}}
+
+\begin{itemize}
+  \item \texttt{sepassoc = FALSE} (association proportionnelle) : un seul $\gamma$, $W_{2i}(t) = \gamma\, W_{1i}(t)$.
+  \item \texttt{sepassoc = TRUE} (association séparée) : un $\gamma$ par effet aléatoire, $W_{2i}(t) = \gamma_0 U_{0i} + \gamma_1 U_{1i} t$. Le niveau et la pente peuvent alors agir différemment sur le risque.
+\end{itemize}
+
+\textbf{2. Signature et arguments clés}
+
+{\small
+\begin{xltabular}{\linewidth}{@{}lLL@{}}
+\toprule
+\textbf{Argument} & \textbf{Rôle} & \textbf{Valeur utilisée ici} \\
+\midrule
+\endhead
+\texttt{data} & objet \texttt{jointdata} & \texttt{heart.\allowbreak{}valve.\allowbreak{}jd} \\
+\texttt{long.\allowbreak{}formula} & marqueur \textasciitilde{} covariables du modèle mixte & \texttt{log.\allowbreak{}lvmi \textasciitilde{} time + hs + age + sex} \\
+\texttt{surv.\allowbreak{}formula} & \texttt{Surv(\allowbreak{}temps, statut)} \textasciitilde{} covariables du Cox & \texttt{Surv(\allowbreak{}fuyrs, status) \textasciitilde{} hs + age + sex} \\
+\texttt{model} & structure des effets aléatoires & \texttt{"intslope"} (référence) ; comparé à \texttt{"int"} et \texttt{"quad"} \\
+\texttt{sepassoc} & association séparée & \texttt{FALSE} (référence), \texttt{TRUE} en comparaison \\
+\texttt{longsep}, \texttt{survsep} & renvoyer aussi les modèles séparés & \texttt{FALSE} (on ajuste \texttt{lme} et \texttt{coxph} à part, section \ref{e3-5-5}) \\
+\texttt{gpt} & points de quadrature de Gauss-Hermite & 3 (vérifié stable, voir point 8) \\
+\texttt{max.\allowbreak{}it}, \texttt{tol} & nombre maximal d'itérations EM, tolérance & 200, 0,001 \\
+\bottomrule
+\end{xltabular}}
+
+\textbf{3. Ce qu'elle renvoie.} Un objet de classe \texttt{"joint"} : une liste de 15 composants (détaillés en \ref{e3-3-2}).
+
+\textbf{4. Prérequis.} \texttt{heart.\allowbreak{}valve.\allowbreak{}jd} (équipe 2, ou \texttt{00\_\allowbreak{}objets\_\allowbreak{}communs.\allowbreak{}R}), paquets joineR et survival chargés.
+
+\textbf{5. Exemple reproductible}
+
+\begin{lstlisting}[style=eTroisR]
+fit.joint <- joint(data = heart.valve.jd,
+                   long.formula = log.lvmi ~ time + hs + age + sex,
+                   surv.formula = Surv(fuyrs, status) ~ hs + age + sex,
+                   model = "intslope")
+fit_int   <- joint(heart.valve.jd, log.lvmi ~ time + hs + age + sex,
+                   Surv(fuyrs, status) ~ hs + age + sex, model = "int")
+fit_sep   <- joint(heart.valve.jd, log.lvmi ~ time + hs + age + sex,
+                   Surv(fuyrs, status) ~ hs + age + sex, model = "intslope", sepassoc = TRUE)
+# Version au format commun (ajuste et compare les 4 variantes) :
+res <- e3_joint(heart.valve.jd, model = "intslope", comparer = TRUE)
+\end{lstlisting}
+
+\textbf{6. Sortie obtenue} (\texttt{e3\_\allowbreak{}joint(\allowbreak{})\$tableau})
+
+\begin{SaveVerbatim}{eTroisSV}
+ structure sepassoc                              gamma  logLik    AIC    BIC iterations convergence temps_s
+  intslope    FALSE                    gamma_0 = 1.311 -394.71 813.42 855.96         16        TRUE    0.34
+       int    FALSE                    gamma_0 = 1.703 -417.80 857.59 896.59         10        TRUE    0.10
+      quad    FALSE                    gamma_0 = 1.439 -382.42 790.84 836.92         18        TRUE    1.60
+  intslope     TRUE gamma_0 = 1.425 ; gamma_1 = -0.955 -392.41 810.82 856.91         20        TRUE    0.42
+\end{SaveVerbatim}
+\eTroisSortie{eTroisSV}
+
+Coefficients du modèle de référence (\texttt{summary(\allowbreak{}fit.\allowbreak{}joint)}, en \ref{e3-3-3}) :
+
+\begin{SaveVerbatim}{eTroisSV}
+Longitudinal: (Intercept) 5.0579  time -0.00718  hsStentless valve 0.0663  age -0.000295  sex -0.1743
+Survival:     hsStentless valve 0.1796  age 0.1037  sex -0.0178
+Latent association: gamma_0 1.310768
+Variance components: U_0 0.105436  U_1 0.001747  Residual 0.037131
+\end{SaveVerbatim}
+\eTroisSortie{eTroisSV}
+
+Les SE et IC de ces coefficients viennent de \texttt{jointSE(\allowbreak{})} (section \ref{e3-4-1}).
+
+\textbf{7. Interprétation}
+
+\begin{itemize}
+  \item \textbf{Association γ = 1,311} (SE bootstrap 0,505, IC 95 \% [0,409 ; 2,098], p = 0,0095) : l'IC exclut 0. Un LVMI latent plus élevé que prévu par les covariables va avec un risque de décès plus élevé. +0,1 sur log(LVMI), soit environ +10,5 \% de LVMI, multiplie le risque instantané par exp(0,1 × 1,311) = \textbf{1,14}. Un patient situé un écart-type au-dessus de la moyenne sur l'intercept aléatoire (√0,1054 = 0,325) a un risque multiplié par \textbf{1,53}. Cliniquement : une hypertrophie ventriculaire qui persiste après le remplacement valvulaire est un signal de mauvais pronostic.
+  \item \textbf{Effets fixes longitudinaux} :
+  \begin{itemize}
+    \item \texttt{sex} = −0,174 (p = 0,0002) : à âge et valve égaux, le LVMI des femmes (sex = 1) est plus bas d'environ 16 \% (exp(−0,174) = 0,84).
+    \item \texttt{time} = −0,0072 par an (IC [−0,013 ; 0,003], p = 0,11) : légère baisse moyenne du LVMI (−0,7 \%/an, régression de la masse ventriculaire après chirurgie), non significative.
+    \item \texttt{hs} (+0,066) et \texttt{age} (≈ 0) : non significatifs.
+  \end{itemize}
+  \item \textbf{Effets sur la survie} :
+  \begin{itemize}
+    \item \texttt{age} : HR = exp(0,1037) = \textbf{1,11 par année} (IC [1,06 ; 1,14]), soit ×2,8 pour 10 ans d'écart. C'est le facteur de risque le plus net.
+    \item \texttt{hs} : HR 1,20 (IC [0,76 ; 2,48]) et \texttt{sex} : HR 0,98 → non significatifs.
+  \end{itemize}
+  \item \textbf{Comparaison des structures} :
+  \begin{itemize}
+    \item \texttt{int} est nettement moins bon que \texttt{intslope} (AIC 857,6 contre 813,4). Les patients n'évoluent pas tous au même rythme, ce que confirme le variogramme (\ref{e3-5-4}).
+    \item L'association séparée améliore un peu l'ajustement (rapport de vraisemblance LR = 4,60, 1 ddl, p = 0,032). Mais γ₁ = −0,955 est difficile à interpréter : la pente aléatoire a un très petit écart-type (0,042 par an) et elle est corrélée négativement à l'intercept (−0,39). Sans SE bootstrap pour ce modèle, nous ne concluons pas sur γ₁.
+    \item \texttt{quad} a le plus petit AIC (790,8) et BIC (836,9). Nous gardons pourtant \texttt{intslope} comme modèle de référence, pour trois raisons. (1) La moitié des patients ont 3 mesures ou moins : 51 n'en ont qu'une, ce qui identifie mal 3 effets aléatoires par patient. (2) Le terme $U_{2i}t^2$ n'a pas d'interprétation clinique simple. (3) C'est la structure de l'exemple de référence de joineR. Le modèle \texttt{quad} peut être présenté comme analyse de sensibilité : γ reste du même signe et du même ordre (1,44).
+  \end{itemize}
+\end{itemize}
+
+\textbf{8. Pièges et limites}
+
+\begin{itemize}
+  \item \textbf{Stabilité numérique vérifiée} : \texttt{gpt = 3, 5, 7} donnent exactement γ = 1,3108 et logLik = −394,711. Les 3 points de quadrature suffisent ici.
+  \item Vérifier \texttt{fit\$convergence} (TRUE ici en 16 itérations). Sinon, augmenter \texttt{max.\allowbreak{}it}.
+  \item Un statut à 3 modalités (0, 1, 2) fait basculer \texttt{joint(\allowbreak{})} en modèle à \textbf{risques concurrents} \cite{williamson2008}, sans message. Bien coder \texttt{status} en 0/1.
+  \item Un facteur (ici \texttt{hs}) donne un coefficient par modalité non référence (\texttt{hsStentless valve} ; la référence est \texttt{Homograft}).
+  \item \texttt{joint(\allowbreak{})} ne donne \textbf{aucune SE} : il faut \texttt{jointSE(\allowbreak{})}.
+  \item Temps de calcul (réels) : \texttt{int} 0,10 s, \texttt{intslope} 0,34 s, \texttt{quad} 1,6 s.
+\end{itemize}
+
+\textbf{9. Format commun Shiny.} \texttt{e3\_\allowbreak{}joint(\allowbreak{}data, long.\allowbreak{}formula, surv.\allowbreak{}formula, model, sepassoc, comparer)} → \texttt{list(\allowbreak{}objet = fit, tableau = comparaison des structures, interpretation, temps)}. Dans Shiny : \texttt{renderTable(\allowbreak{}e3\_\allowbreak{}joint(\allowbreak{}model = input\$model)\$tableau)}.
+
+\subsubsection{Structure de l'objet de classe \texorpdfstring{\texttt{"joint"}}{"joint"}}
+\label{e3-3-2}
+
+Composants réels (\texttt{names(\allowbreak{}fit.\allowbreak{}joint)}, vérifiés), avec \texttt{e3\_\allowbreak{}structure\_\allowbreak{}joint(\allowbreak{})} :
+
+{\footnotesize
+\begin{xltabular}{\linewidth}{@{}lllL@{}}
+\toprule
+\textbf{Composant} & \textbf{Classe} & \textbf{Taille} & \textbf{Rôle} \\
+\midrule
+\endhead
+\texttt{coefficients} & list & 3 & \texttt{fixed\$longitudinal} (β₁, data.frame 5 × 1), \texttt{fixed\$survival} (β₂, vecteur de 3), \texttt{random} (prédictions BLUP des effets aléatoires, 256 × 2), \texttt{latent} (γ) \\
+\texttt{sigma.\allowbreak{}z} & numeric & 1 & \textbf{variance} résiduelle $\sigma^2_z = 0{,}0371$ (écart-type 0,193) \\
+\texttt{sigma.\allowbreak{}u} & random.effects & 2 × 2 & matrice $\Sigma_u$ : Var(U₀) = 0,1054, Var(U₁) = 0,00175, Cov = −0,0052 (corrélation −0,39) \\
+\texttt{hazard} & numeric & 53 & risque de base estimé à chacun des 53 temps de décès distincts (54 décès, dont 2 au même temps) \\
+\texttt{loglik} & list & 3 & \texttt{jointlhood} = −394,71 = \texttt{jointy} (−104,52, part longitudinale) + \texttt{jointn} (−290,19, part survie) \\
+\texttt{numIter} & integer & 1 & 16 itérations EM \\
+\texttt{convergence} & logical & 1 & TRUE \\
+\texttt{model} & character & 1 & \texttt{"intslope"} \\
+\texttt{sepassoc} & logical & 1 & FALSE \\
+\texttt{sepests} & list & 2 & estimations des modèles séparés si \texttt{longsep}/\texttt{survsep = TRUE}, sinon le message \texttt{"No separate results requested"} \\
+\texttt{compRisk} & logical & 1 & FALSE (une seule cause d'événement) \\
+\texttt{sep.\allowbreak{}loglik} & list & 3 & \texttt{sepy} = −104,45 : log-vraisemblance du modèle mixte seul \\
+\texttt{formulae} & list & 2 & \texttt{lformula}, \texttt{sformula} \\
+\texttt{data} & jointdata & 6 & les données utilisées (\texttt{jointSE} s'en sert pour le bootstrap) \\
+\texttt{call} & call & 5 & l'appel \\
+\bottomrule
+\end{xltabular}}
+
+Effets aléatoires prédits (BLUP : meilleure prédiction linéaire sans biais) pour les 5 premiers sujets :
+
+\begin{SaveVerbatim}{eTroisSV}
+            U_0          U_1
+22  -0.09684756  0.004784569
+119  0.28142811 -0.013800242
+99   0.09193021 -0.004421641
+155  0.28891454 -0.014307251
+163  0.56595067 -0.025826393
+\end{SaveVerbatim}
+\eTroisSortie{eTroisSV}
+
+Le sujet 163 a un LVMI latent bien au-dessus de la moyenne (+0,57 sur l'échelle log, soit ×1,76), avec une pente un peu négative. C'est le profil « hypertrophie élevée qui régresse ».
+
+\subsubsection{\texorpdfstring{\texttt{summary.\allowbreak{}joint}}{summary.joint}}
+\label{e3-3-3}
+
+\textbf{1. À quoi elle sert.} Afficher un résumé lisible du modèle ajusté : appel, log-vraisemblance, effets fixes des deux sous-modèles, γ, composantes de variance, convergence, nombres d'observations et de sujets.
+
+\textbf{2. Signature et arguments}
+
+{\small
+\begin{xltabular}{\linewidth}{@{}lLl@{}}
+\toprule
+\textbf{Argument} & \textbf{Rôle} & \textbf{Valeur} \\
+\midrule
+\endhead
+\texttt{object} & objet \texttt{joint} & \texttt{fit.\allowbreak{}joint} \\
+\texttt{variance} & variances (\texttt{TRUE}) ou écarts-types (\texttt{FALSE}) & les deux sont montrés \\
+\bottomrule
+\end{xltabular}}
+
+\textbf{3. Ce qu'elle renvoie.} Elle \textbf{affiche} le résumé (\texttt{cat}) et renvoie de façon invisible un objet de classe \texttt{"summary.\allowbreak{}joint"}. C'est l'objet \texttt{joint} complet plus \texttt{nobs} (988) et \texttt{ngrps} (256).
+
+\textbf{4. Prérequis.} \texttt{fit.\allowbreak{}joint} (personne 1).
+
+\textbf{5. Exemple}
+
+\begin{lstlisting}[style=eTroisR]
+summary(fit.joint)                    # variances
+summary(fit.joint, variance = FALSE)  # écarts-types
+res <- e3_summary.joint(fit.joint)    # format commun : res$sortie = texte affiché
+\end{lstlisting}
+
+\textbf{6. Sortie obtenue}
+
+\begin{SaveVerbatim}{eTroisSV}
+Random effects joint model
+ Data: heart.valve.jd
+ Log-likelihood: -394.7107
+
+Longitudinal sub-model fixed effects: log.lvmi ~ time + hs + age + sex
+(Intercept)        5.0579074802
+time              -0.0071768839
+hsStentless valve  0.0662528261
+age               -0.0002948134
+sex               -0.1742589251
+
+Survival sub-model fixed effects: Surv(fuyrs, status) ~ hs + age + sex
+hsStentless valve  0.17964988
+age                0.10369477
+sex               -0.01784165
+
+Latent association:
+gamma_0 1.310768
+
+Variance components:
+        U_0         U_1    Residual
+0.105435956 0.001746982 0.037131103
+
+Convergence at iteration: 16
+Number of observations: 988
+Number of groups: 256
+\end{SaveVerbatim}
+\eTroisSortie{eTroisSV}
+
+Avec \texttt{variance = FALSE} : \texttt{U\_\allowbreak{}0 0.\allowbreak{}32470903  U\_\allowbreak{}1 0.\allowbreak{}04179691  Residual 0.\allowbreak{}19269433} et la note « the above are standard deviations ».
+
+\textbf{7. Interprétation}
+
+\begin{itemize}
+  \item Au temps 0, \textbf{74 \%} de la variance d'une mesure vient de différences stables entre patients : 0,1054 / (0,1054 + 0,0371). Les mesures d'un même patient sont donc fortement corrélées, ce qui justifie les effets aléatoires.
+  \item L'erreur de mesure a un écart-type de 0,193 sur l'échelle log : deux mesures du même patient le même jour peuvent différer d'environ 20 \%.
+  \item L'écart-type de la pente aléatoire (0,042 par an) est grand devant la pente moyenne (−0,007 par an). Certains patients voient leur LVMI baisser nettement, d'autres augmenter.
+\end{itemize}
+
+\textbf{8. Pièges.} Pas de SE ni de p-valeur dans \texttt{summary(\allowbreak{})}. \texttt{print(\allowbreak{}summary(\allowbreak{}fit))} affiche toute la liste, données comprises : écrire seulement \texttt{summary(\allowbreak{}fit)}. Dans Shiny, capturer le texte avec \texttt{capture.\allowbreak{}output(\allowbreak{})} (fait dans \texttt{e3\_\allowbreak{}summary.\allowbreak{}joint(\allowbreak{})\$sortie}).
+
+\textbf{9. Format commun Shiny.} \texttt{e3\_\allowbreak{}summary.\allowbreak{}joint(\allowbreak{}fit, variance)} → \texttt{tableau} (composantes de variance et écarts-types) et \texttt{sortie} (texte). Exemple : \texttt{renderPrint(\allowbreak{}cat(\allowbreak{}e3\_\allowbreak{}summary.\allowbreak{}joint(\allowbreak{})\$sortie, sep = "\textbackslash{}n"))}.
+
+\subsubsection{\texorpdfstring{\texttt{tidy.\allowbreak{}joint}}{tidy.joint}}
+\label{e3-3-4}
+
+\textbf{1. À quoi elle sert.} Mettre tous les paramètres dans un \texttt{data.\allowbreak{}frame} « rangé » (convention du paquet broom) : une ligne par paramètre, avec les colonnes \texttt{component}, \texttt{term}, \texttt{estimate}, \texttt{std.\allowbreak{}error}, \texttt{statistic}, \texttt{p.\allowbreak{}value} (+ \texttt{conf.\allowbreak{}low}, \texttt{conf.\allowbreak{}high}). Ce tableau s'affiche directement avec \texttt{renderTable(\allowbreak{})} dans Shiny ou \texttt{xtable(\allowbreak{})} dans LaTeX.
+
+\textbf{2. Arguments}
+
+{\small
+\begin{xltabular}{\linewidth}{@{}lLl@{}}
+\toprule
+\textbf{Argument} & \textbf{Rôle} & \textbf{Valeur} \\
+\midrule
+\endhead
+\texttt{x} & objet \texttt{joint} & \texttt{fit.\allowbreak{}joint} \\
+\texttt{se} & \texttt{data.\allowbreak{}frame} renvoyé par \texttt{jointSE(\allowbreak{})} & \texttt{fit.\allowbreak{}joint.\allowbreak{}se} \\
+\texttt{conf.\allowbreak{}int} & ajouter les bornes d'IC (si \texttt{se} est fourni) & \texttt{TRUE} \\
+\texttt{conf.\allowbreak{}level} & niveau des IC (doit correspondre à \texttt{jointSE}) & 0,95 \\
+\bottomrule
+\end{xltabular}}
+
+\textbf{3. Ce qu'elle renvoie.} Un \texttt{data.\allowbreak{}frame} de 12 lignes ici : 5 longitudinales, 3 de survie, 1 d'association, 3 variances. Sans \texttt{se}, les colonnes \texttt{std.\allowbreak{}error}, \texttt{statistic} et \texttt{p.\allowbreak{}value} valent NA.
+
+\textbf{4. Prérequis.} \texttt{fit.\allowbreak{}joint} (P1) et \texttt{fit.\allowbreak{}joint.\allowbreak{}se} (P2).
+
+\textbf{5. Exemple}
+
+\begin{lstlisting}[style=eTroisR]
+tidy(fit.joint)                                       # sans SE
+tidy(fit.joint, se = fit.joint.se, conf.int = TRUE)   # avec SE : BUG (voir 8)
+e3_tidy.joint(fit.joint, se = fit.joint.se)$tableau   # version corrigée + HR
+\end{lstlisting}
+
+\textbf{6. Sortie obtenue.} Sortie \textbf{brute} de joineR, lignes de survie (fausses) :
+
+\begin{SaveVerbatim}{eTroisSV}
+     survival hsStentless valve  0.1796498775    0.0418  4.2978440  0.1132  -0.0146  0.1283
+     survival               age  0.1036947660    0.0017 60.9969212  0.8659  -0.0041  0.0030
+     survival               sex -0.0178416485    0.0474 -0.3764061  0.0002  -0.2716 -0.0932
+\end{SaveVerbatim}
+\eTroisSortie{eTroisSV}
+
+Ces SE (0,0418 ; 0,0017 ; 0,0474) sont celles des lignes \textbf{longitudinales} du même nom. Version \textbf{corrigée} (\texttt{e3\_\allowbreak{}tidy.\allowbreak{}joint}) :
+
+\begin{SaveVerbatim}{eTroisSV}
+    component              term   estimate std.error statistic p.value conf.low conf.high     HR  HR.low HR.high
+ longitudinal       (Intercept)  5.0579074    0.1076  47.0066  0.0000   4.8468    5.2848     NA      NA      NA
+ longitudinal              time -0.0071769    0.0045  -1.5949  0.1069  -0.0129    0.0029     NA      NA      NA
+ longitudinal hsStentless valve  0.0662528    0.0418   1.5850  0.1132  -0.0146    0.1283     NA      NA      NA
+ longitudinal               age -0.0002948    0.0017  -0.1734  0.8659  -0.0041    0.0030     NA      NA      NA
+ longitudinal               sex -0.1742589    0.0474  -3.6763  0.0002  -0.2716   -0.0932     NA      NA      NA
+     survival hsStentless valve  0.1796499    0.3459   0.5194  0.6035  -0.2698    0.9089 1.1968  0.7635  2.4816
+     survival               age  0.1036948    0.0203   5.1081  0.0000   0.0598    0.1347 1.1093  1.0616  1.1442
+     survival               sex -0.0178416    0.2612  -0.0683  0.9455  -0.4650    0.4887 0.9823  0.6281  1.6302
+  association           gamma_0  1.3107676    0.5053   2.5940  0.0095   0.4093    2.0980 3.7090  1.5058  8.1499
+     variance               U_0  0.1054360    0.0133       NA      NA   0.0758    0.1237     NA      NA      NA
+     variance               U_1  0.0017470    0.0003       NA      NA   0.0012    0.0021     NA      NA      NA
+     variance          Residual  0.0371311    0.0036       NA      NA   0.0315    0.0442     NA      NA      NA
+\end{SaveVerbatim}
+\eTroisSortie{eTroisSV}
+
+\textbf{7. Interprétation.} Le bug n'est pas anodin. Avec la sortie brute, \texttt{age} aurait une p-valeur de 0,87 sur la survie (non significatif) et \texttt{sex} une p-valeur de 0,0002 (très significatif). Avec les bonnes SE, c'est l'inverse : \textbf{age} est le facteur de risque significatif (p < 0,0001, HR 1,11 par an) et \texttt{sex} ne l'est pas (p = 0,95). Les paramètres significatifs à 5 \% sont : l'intercept et \texttt{sex} (longitudinal), \texttt{age} (survie) et γ (association).
+
+\textbf{8. Pièges}
+
+\begin{itemize}
+  \item Bug d'appariement des SE dans joineR 1.2.9 : il apparaît dès qu'une covariable est dans les deux sous-modèles. Toujours utiliser \texttt{e3\_\allowbreak{}tidy.\allowbreak{}joint(\allowbreak{})}, ou vérifier ligne à ligne contre \texttt{fit.\allowbreak{}joint.\allowbreak{}se}.
+  \item \texttt{conf.\allowbreak{}int = TRUE} sans \texttt{se} n'ajoute rien.
+  \item Pas de p-valeur pour les variances (normal).
+  \item Le générique vient de \textbf{generics} (pas besoin de charger broom).
+\end{itemize}
+
+\textbf{9. Format commun Shiny.} \texttt{e3\_\allowbreak{}tidy.\allowbreak{}joint(\allowbreak{}fit, se, conf.\allowbreak{}int, corriger = TRUE)} → \texttt{tableau} corrigé (avec HR) ; \texttt{objet\$tidy\_\allowbreak{}joineR} garde la sortie brute. Exemple : \texttt{renderTable(\allowbreak{}e3\_\allowbreak{}tidy.\allowbreak{}joint(\allowbreak{})\$tableau, digits = 4)}.
+
+\subsubsection{\texorpdfstring{\texttt{glance.\allowbreak{}joint}}{glance.joint}}
+\label{e3-3-5}
+
+\textbf{1. À quoi elle sert.} Résumer un modèle en \textbf{une ligne} : log-vraisemblance, AIC, BIC, nombre d'observations et de sujets, convergence, itérations. C'est pratique pour comparer plusieurs modèles dans un même tableau (Shiny ou rapport).
+
+\textbf{2. Arguments.} \texttt{x} : un objet \texttt{joint}. \texttt{e3\_\allowbreak{}glance.\allowbreak{}joint(\allowbreak{}fits = list(\allowbreak{}.\allowbreak{}.\allowbreak{}.\allowbreak{}))} empile plusieurs modèles.
+
+\textbf{3. Ce qu'elle renvoie.} Un \texttt{data.\allowbreak{}frame} d'une ligne : \texttt{logLik}, \texttt{AIC}, \texttt{BIC}, \texttt{nobs}, \texttt{nsubj}, \texttt{convergence}, \texttt{iter}.
+
+\textbf{4. Prérequis.} Un ou plusieurs objets \texttt{joint} ajustés sur les \textbf{mêmes données}.
+
+\textbf{5. Exemple}
+
+\begin{lstlisting}[style=eTroisR]
+glance(fit.joint)
+fits <- lapply(c(int = "int", intslope = "intslope", quad = "quad"), function(m)
+  joint(heart.valve.jd, log.lvmi ~ time + hs + age + sex,
+        Surv(fuyrs, status) ~ hs + age + sex, model = m))
+e3_glance.joint(fits)$tableau
+\end{lstlisting}
+
+\textbf{6. Sortie obtenue}
+
+\begin{SaveVerbatim}{eTroisSV}
+   modele    logLik      AIC      BIC nobs nsubj convergence iter  k
+      int -417.7955 857.5910 896.5880  988   256        TRUE   10 11
+ intslope -394.7107 813.4214 855.9636  988   256        TRUE   16 12
+     quad -382.4181 790.8362 836.9235  988   256        TRUE   18 13
+\end{SaveVerbatim}
+\eTroisSortie{eTroisSV}
+
+\textbf{7. Interprétation.} Chaque structure plus riche améliore la log-vraisemblance (+23 points de int à intslope, +12 de intslope à quad) bien plus que la pénalité de 2 par paramètre ajouté. AIC et BIC classent donc quad > intslope > int. Voir \ref{e3-3-1} (point 7) pour le choix de intslope comme référence malgré tout.
+
+\textbf{8. Pièges.} Formule lue dans le code de joineR :
+
+\begin{itemize}
+  \item k = nb d'effets fixes + nb de γ + nb de variances des effets aléatoires + 1 (résiduelle) ; AIC = −2 logLik + 2k ; BIC = −2 logLik + k log(\textbf{nombre de sujets}).
+  \item Les covariances entre effets aléatoires et le risque de base ne sont \textbf{pas} comptés dans k : l'AIC sous-pénalise un peu \texttt{intslope} et \texttt{quad}.
+  \item Ne jamais comparer des AIC calculés sur des données différentes (par exemple après \texttt{subset(\allowbreak{})}).
+\end{itemize}
+
+\textbf{9. Format commun Shiny.} \texttt{e3\_\allowbreak{}glance.\allowbreak{}joint(\allowbreak{}fits = list(\allowbreak{}nom = fit, .\allowbreak{}.\allowbreak{}.\allowbreak{}))} → \texttt{tableau} (une ligne par modèle, avec k). Exemple : \texttt{renderTable(\allowbreak{}e3\_\allowbreak{}glance.\allowbreak{}joint(\allowbreak{}list(\allowbreak{}int = f1, intslope = f2))\$tableau)}.
+
+\subsubsection{\texorpdfstring{\texttt{simjoint}}{simjoint}}
+\label{e3-3-6}
+
+\textbf{1. À quoi elle sert.} Simuler des données longitudinales et de survie à partir d'un modèle conjoint dont \textbf{on connaît les vrais paramètres}. On réajuste ensuite \texttt{joint(\allowbreak{})} et on vérifie que l'estimateur retrouve ces valeurs. C'est une \textbf{validation par simulation} de la méthode.
+
+\textbf{2. Arguments}
+
+{\small
+\begin{xltabular}{\linewidth}{@{}lLl@{}}
+\toprule
+\textbf{Argument} & \textbf{Rôle (lu dans le code)} & \textbf{Valeur} \\
+\midrule
+\endhead
+\texttt{n} & nombre de sujets & 500 \\
+\texttt{model} & structure & \texttt{"intslope"} \\
+\texttt{ntms} & nombre de temps de mesure (0, 1, …, ntms − 1) & 6 \\
+\texttt{b1} & effets fixes longitudinaux : intercept, covariable continue, covariable binaire, temps & (1 ; 0,5 ; −0,5 ; 0,2) \\
+\texttt{b2} & effets sur la survie : covariable continue, covariable binaire & (0,5 ; −0,5) \\
+\texttt{gamma} & association (longueur 1 si \texttt{sepassoc = FALSE}) & 0,5 \\
+\texttt{sigu} & matrice de variance de (U₀, U₁) & diag(0,5 ; 0,05) \\
+\texttt{vare} & \textbf{variance} de l'erreur de mesure & 0,1 \\
+\texttt{theta0}, \texttt{theta1} & risque de base de Gompertz : λ₀(t) = exp(θ₀ + θ₁ t) & −4 ; 0,3 \\
+\texttt{censoring}, \texttt{censlam} & censure exponentielle indépendante & TRUE, exp(−3) \\
+\bottomrule
+\end{xltabular}}
+
+\textbf{3. Ce qu'elle renvoie.} Une liste de 2 \texttt{data.\allowbreak{}frame} :
+
+\begin{itemize}
+  \item \texttt{longitudinal} : \texttt{id}, \texttt{Y}, \texttt{time}, \texttt{intercept}, \texttt{ctsxl}, \texttt{binxl}, \texttt{ltime} ;
+  \item \texttt{survival} : \texttt{id}, \texttt{survtime}, \texttt{cens}, \texttt{ctsx}, \texttt{binx}.
+\end{itemize}
+
+\textbf{4. Prérequis.} Aucun (données simulées). Conversion nécessaire avant \texttt{joint(\allowbreak{})} : \texttt{jointdata(\allowbreak{})} attend l'ordre identifiant, temps, mesure, et les covariables de base dans \texttt{baseline}.
+
+\textbf{5. Exemple}
+
+\begin{lstlisting}[style=eTroisR]
+set.seed(2026)
+sim <- simjoint(n = 500, model = "intslope", ntms = 6, b1 = c(1, 0.5, -0.5, 0.2),
+                b2 = c(0.5, -0.5), gamma = 0.5, sigu = diag(c(0.5, 0.05)),
+                vare = 0.1, theta0 = -4, theta1 = 0.3)
+str(sim)
+sim.jd <- jointdata(longitudinal = sim$longitudinal[, c("id", "time", "Y")],
+                    survival     = sim$survival[, c("id", "survtime", "cens")],
+                    baseline     = sim$survival[, c("id", "ctsx", "binx")],
+                    id.col = "id", time.col = "time")
+fit.sim <- joint(sim.jd, Y ~ ctsx + binx + time, Surv(survtime, cens) ~ ctsx + binx,
+                 model = "intslope")
+# Format commun : 1 jeu, puis 20 jeux pour mesurer le biais
+e3_simjoint(n = 500, n.rep = 1,  seed = 2026)
+e3_simjoint(n = 500, n.rep = 20, seed = 2026)
+\end{lstlisting}
+
+\textbf{6. Sortie obtenue}
+
+\begin{SaveVerbatim}{eTroisSV}
+List of 2
+ $ longitudinal:'data.frame':    2541 obs. of  7 variables: id, Y, time, intercept, ctsxl, binxl, ltime
+ $ survival    :'data.frame':    500 obs. of  5 variables: id, survtime, cens, ctsx, binx
+66% experienced event
+\end{SaveVerbatim}
+\eTroisSortie{eTroisSV}
+
+Un jeu simulé :
+
+\begin{SaveVerbatim}{eTroisSV}
+         parametre  vrai  estime   ecart ecart_relatif_pct
+ long: (Intercept)  1.00  0.9619 -0.0381              -3.8
+        long: ctsx  0.50  0.5068  0.0068               1.4
+        long: binx -0.50 -0.4897  0.0103              -2.1
+        long: time  0.20  0.2110  0.0110               5.5
+        surv: ctsx  0.50  0.4683 -0.0317              -6.3
+        surv: binx -0.50 -0.4853  0.0147              -2.9
+           gamma_0  0.50  0.4698 -0.0302              -6.0
+          Var(U_0)  0.50  0.4959 -0.0041              -0.8
+          Var(U_1)  0.05  0.0509  0.0009               1.9
+   Var(résiduelle)  0.10  0.0965 -0.0035              -3.5
+\end{SaveVerbatim}
+\eTroisSortie{eTroisSV}
+
+20 jeux simulés (36,8 s) :
+
+\begin{SaveVerbatim}{eTroisSV}
+         parametre  vrai  estime   ecart ecart_relatif_pct ecart_type_MC
+ long: (Intercept)  1.00  0.9888 -0.0112              -1.1        0.0346
+        long: ctsx  0.50  0.5023  0.0023               0.5        0.0246
+        long: binx -0.50 -0.4718  0.0282              -5.6        0.0495
+        long: time  0.20  0.1983 -0.0017              -0.8        0.0091
+        surv: ctsx  0.50  0.5160  0.0160               3.2        0.0484
+        surv: binx -0.50 -0.4847  0.0153              -3.1        0.1257
+           gamma_0  0.50  0.5117  0.0117               2.3        0.0448
+          Var(U_0)  0.50  0.5018  0.0018               0.4        0.0406
+          Var(U_1)  0.05  0.0515  0.0015               3.0        0.0044
+   Var(résiduelle)  0.10  0.0986 -0.0014              -1.4        0.0034
+\end{SaveVerbatim}
+\eTroisSortie{eTroisSV}
+
+\textbf{7. Interprétation}
+
+\begin{itemize}
+  \item Sur un seul jeu, l'écart relatif médian est de 3,2 \%. Ces écarts mélangent biais et hasard de l'échantillon.
+  \item Sur 20 jeux, l'écart moyen (le biais) est inférieur à 3,5 \% pour 9 paramètres sur 10. \textbf{γ est retrouvé sans biais visible} : 0,512 pour 0,5, avec un écart-type Monte-Carlo de 0,045, donc un écart de 0,012 bien inférieur à l'erreur Monte-Carlo (0,045/√20 = 0,010 ; écart ≈ 1,2 erreur).
+  \item Seul l'effet longitudinal de \texttt{binx} montre un écart de −0,028, soit 2,5 erreurs Monte-Carlo (0,0495/√20 = 0,011). Avec 10 paramètres testés, un tel écart peut venir du hasard ; il faudrait plus de répétitions pour conclure.
+  \item Conclusion : sur ce scénario, \texttt{joint(\allowbreak{})} estime correctement les paramètres, y compris l'association.
+\end{itemize}
+
+\textbf{8. Pièges}
+
+\begin{itemize}
+  \item \texttt{gamma} doit être de longueur 1 quand \texttt{sepassoc = FALSE} (sinon avertissement).
+  \item \texttt{vare} est une variance.
+  \item Le message « 66\% experienced event » s'enlève avec \texttt{suppressMessages(\allowbreak{})}.
+  \item Les colonnes \texttt{ctsxl}/\texttt{binxl} du bloc longitudinal sont des copies : on prend les covariables dans \texttt{survival} pour la partie \texttt{baseline}.
+  \item Le risque de base simulé est de Gompertz, alors que \texttt{joint(\allowbreak{})} l'estime de façon non paramétrique : θ₀ et θ₁ ne sont pas estimés.
+  \item Le pourcentage d'événements dépend fortement de θ₀ et θ₁ : il faut le vérifier.
+\end{itemize}
+
+\textbf{9. Format commun Shiny.} \texttt{e3\_\allowbreak{}simjoint(\allowbreak{}n, ntms, b1, b2, gamma, sigu, vare, theta0, theta1, n.\allowbreak{}rep, seed)} → \texttt{tableau} vrai / estimé / écart. Exemple : \texttt{renderTable(\allowbreak{}e3\_\allowbreak{}simjoint(\allowbreak{}n = input\$n, seed = input\$seed)\$tableau)}.
+
+\subsection{Personne 2 : erreurs standards et manipulation des données}
+\label{e3-4}
+
+\subsubsection{\texorpdfstring{\texttt{jointSE(\allowbreak{})}}{jointSE()}}
+\label{e3-4-1}
+
+\textbf{1. À quoi elle sert.} Calculer les SE, les IC à 95 \% et les p-valeurs du modèle conjoint. \texttt{joint(\allowbreak{})} ne les donne pas : l'algorithme EM fournit les estimations, mais pas directement la matrice d'information (dérivées secondes de la vraisemblance). Son calcul analytique est difficile ici, car le risque de base non paramétrique ajoute un paramètre par temps de décès. On passe donc par le \textbf{bootstrap} \cite{efron1993} :
+
+\begin{enumerate}
+  \item tirer 256 patients \textbf{avec remise}, chacun avec toutes ses mesures et sa survie (bootstrap par sujet, qui respecte la corrélation intra-sujet) ;
+  \item réajuster \texttt{joint(\allowbreak{})} sur cet échantillon ;
+  \item répéter \texttt{n.\allowbreak{}boot} fois. SE = écart-type des estimations ; IC = quantiles 2,5 \% et 97,5 \% (méthode des percentiles) ; p-valeur de Wald $= 2\,\Phi(-|\hat\theta / \mathrm{SE}|)$.
+\end{enumerate}
+
+\textbf{2. Arguments}
+
+{\small
+\begin{xltabular}{\linewidth}{@{}lLl@{}}
+\toprule
+\textbf{Argument} & \textbf{Rôle} & \textbf{Valeur} \\
+\midrule
+\endhead
+\texttt{fitted} & objet \texttt{joint} & \texttt{fit.\allowbreak{}joint} \\
+\texttt{n.\allowbreak{}boot} & nombre de réplications & 30 (démonstration) \\
+\texttt{gpt}, \texttt{lgpt}, \texttt{max.\allowbreak{}it}, \texttt{tol} & réglages de \texttt{joint(\allowbreak{})} pour chaque réplication & défauts \\
+\texttt{print.\allowbreak{}detail} & afficher chaque réplication & FALSE \\
+\bottomrule
+\end{xltabular}}
+
+\textbf{3. Ce qu'elle renvoie.} Un \texttt{data.\allowbreak{}frame} à 7 colonnes : \texttt{Component} (remplie seulement en tête de bloc), \texttt{Parameter}, \texttt{Estimate}, \texttt{SE}, \texttt{p-value}, \texttt{95\%Lower}, \texttt{95\%Upper}.
+
+\textbf{4. Prérequis.} \texttt{fit.\allowbreak{}joint} (P1). Fixer la graine avec \texttt{set.\allowbreak{}seed(\allowbreak{})} pour la reproductibilité.
+
+\textbf{5. Exemple}
+
+\begin{lstlisting}[style=eTroisR]
+set.seed(2026)
+temps <- system.time(fit.joint.se <- jointSE(fitted = fit.joint, n.boot = 30))
+fit.joint.se; temps
+e3_jointSE(fit.joint, n.boot = 30, seed = 2026)   # format commun
+\end{lstlisting}
+
+\textbf{6. Sortie obtenue}
+
+\begin{SaveVerbatim}{eTroisSV}
+Warning: Fewer than 100 bootstrap samples: confidence intervals may be unreliable
+    Component         Parameter Estimate     SE p-value 95%Lower 95%Upper
+ Longitudinal       (Intercept)   5.0579 0.1076  0.0000   4.8468   5.2848
+                           time  -0.0072 0.0045  0.1069  -0.0129   0.0029
+              hsStentless valve   0.0663 0.0418  0.1132  -0.0146   0.1283
+                            age  -0.0003 0.0017  0.8659  -0.0041   0.0030
+                            sex  -0.1743 0.0474  0.0002  -0.2716  -0.0932
+      Failure hsStentless valve   0.1796 0.3459  0.6035  -0.2698   0.9089
+                            age   0.1037 0.0203  0.0000   0.0598   0.1347
+                            sex  -0.0178 0.2612  0.9455  -0.4650   0.4887
+  Association           gamma_0   1.3108 0.5053  0.0095   0.4093   2.0980
+     Variance               U_0   0.1054 0.0133      NA   0.0758   0.1237
+                            U_1   0.0017 0.0003      NA   0.0012   0.0021
+                       Residual   0.0371 0.0036      NA   0.0315   0.0442
+\end{SaveVerbatim}
+\eTroisSortie{eTroisSV}
+
+\textbf{Temps de calcul} (\texttt{system.\allowbreak{}time}) : 30 réplications en \textbf{10,5 s}, soit 0,35 s par réplication (un premier essai sur la même machine chargée a pris 20,5 s). Estimation : environ \textbf{35 s} pour \texttt{n.\allowbreak{}boot = 100} et \textbf{2,9 min} pour \texttt{n.\allowbreak{}boot = 500}.
+
+\textbf{7. Interprétation}
+
+\begin{itemize}
+  \item \textbf{γ = 1,311}, SE 0,505, IC [0,409 ; 2,098], p = 0,0095. L'IC exclut 0 : le lien entre le LVMI latent et le risque de décès est significatif.
+  \item La SE de γ est grande (39 \% de l'estimation) : seuls 54 décès informent l'association.
+  \item Les autres effets significatifs sont \texttt{sex} (longitudinal) et \texttt{age} (survie). \texttt{time} et \texttt{hs} ne le sont pas.
+  \item Les variances ont des IC qui excluent 0 (U₁ : [0,0012 ; 0,0021]) : la pente aléatoire est nécessaire.
+  \item \textbf{Limite d'un petit n.boot} : avec 30 réplications, la borne à 2,5 \% est presque la valeur minimale observée. Une seule réplication extrême la déplace. Les SE (écart-type) sont plus stables que les bornes. Pour le rapport final, viser \texttt{n.\allowbreak{}boot = 100} à 200 (35 à 70 s).
+\end{itemize}
+
+\textbf{8. Pièges}
+
+\begin{itemize}
+  \item L'avertissement \texttt{n.\allowbreak{}boot < 100} est normal.
+  \item \texttt{jointSE(\allowbreak{})} ne vérifie pas la convergence de chaque réplication.
+  \item Le temps est proportionnel à \texttt{n.\allowbreak{}boot} et à la complexité du modèle (\texttt{quad} ≈ 4 fois plus lent).
+  \item \texttt{Component} est vide sauf en tête de bloc : ne pas filtrer sur cette colonne sans la compléter d'abord (c'est l'origine du bug de \texttt{tidy}).
+  \item Pas de p-valeur pour les variances : un test de Wald n'est pas adapté à un paramètre positif.
+\end{itemize}
+
+\textbf{9. Format commun Shiny.} \texttt{e3\_\allowbreak{}jointSE(\allowbreak{}fit, n.\allowbreak{}boot, seed)} → \texttt{tableau} = sortie de \texttt{jointSE}, \texttt{temps} = secondes, \texttt{interpretation} (avec l'extrapolation du temps). À lancer depuis un bouton (\texttt{observeEvent}), voir README.
+
+\subsubsection{\texorpdfstring{\texttt{to.\allowbreak{}unbalanced}}{to.unbalanced}}
+\label{e3-4-2}
+
+\textbf{1. À quoi elle sert.} Passer du format \textbf{équilibré / large} (une ligne par patient, une colonne par temps de mesure) au format \textbf{déséquilibré / long} (une ligne par mesure). C'est le format qu'attendent \texttt{jointdata(\allowbreak{})}, \texttt{lme(\allowbreak{})} et \texttt{variogram(\allowbreak{})}.
+
+\textbf{2. Arguments}
+
+{\small
+\begin{xltabular}{\linewidth}{@{}lLL@{}}
+\toprule
+\textbf{Argument} & \textbf{Rôle} & \textbf{Valeur} \\
+\midrule
+\endhead
+\texttt{data} & données au format large & \texttt{mental} \\
+\texttt{id.\allowbreak{}col} & colonne identifiant & 1 (\texttt{id}) \\
+\texttt{times} & temps correspondant aux colonnes Y & \texttt{c(\allowbreak{}0, 1, 2, 4, 6, 8)} (semaines) \\
+\texttt{Y.\allowbreak{}col} & colonnes des mesures & \texttt{2:7} (\texttt{Y.\allowbreak{}t0} … \texttt{Y.\allowbreak{}t8}) \\
+\texttt{other.\allowbreak{}col} & variables par patient, recopiées sur chaque ligne & \texttt{8:11} (\texttt{treat}, \texttt{n.\allowbreak{}obs}, \texttt{surv.\allowbreak{}time}, \texttt{cens.\allowbreak{}ind}) \\
+\bottomrule
+\end{xltabular}}
+
+\textbf{3. Ce qu'elle renvoie.} Un \texttt{data.\allowbreak{}frame} long : \texttt{id}, \texttt{time}, la mesure (colonne nommée d'après la première colonne Y, \texttt{Y.\allowbreak{}t0}, que l'on renomme \texttt{Y}), puis les autres variables.
+
+\textbf{4. Prérequis.} Aucun (\texttt{mental} est fourni par joineR).
+
+\textbf{5. Exemple}
+
+\begin{lstlisting}[style=eTroisR]
+mental.unbalanced <- to.unbalanced(mental, id.col = 1, times = c(0, 1, 2, 4, 6, 8),
+                                   Y.col = 2:7, other.col = 8:11)
+names(mental.unbalanced)[3] <- "Y"
+e3_to.unbalanced(mental)
+\end{lstlisting}
+
+\textbf{6. Sortie obtenue}
+
+\begin{SaveVerbatim}{eTroisSV}
+         format lignes colonnes mesures_NA
+ large (entrée)    150       11        215
+  long (sortie)    900        7        215
+
+  id time  Y treat n.obs surv.time cens.ind
+1  1    0 55     2     1     0.704        0
+2  1    1 NA     2     1     0.704        0
+3  1    2 NA     2     1     0.704        0
+...
+7  2    0 44     1     1     0.740        0
+\end{SaveVerbatim}
+\eTroisSortie{eTroisSV}
+
+\textbf{7. Interprétation.} 150 patients × 6 temps = 900 lignes. Les 215 mesures manquantes du format large restent présentes comme lignes avec \texttt{Y = NA} : \texttt{to.\allowbreak{}unbalanced} garde une ligne par patient et par temps \textbf{prévu}. Le patient 1 n'a été mesuré qu'à la semaine 0 (\texttt{n.\allowbreak{}obs = 1}) : il est sorti de l'étude à 0,704 semaine.
+
+\textbf{8. Pièges}
+
+\begin{itemize}
+  \item Renommer la colonne de mesure (elle s'appelle \texttt{Y.\allowbreak{}t0}).
+  \item Retirer les lignes \texttt{NA} avant certaines analyses (\texttt{long[!is.\allowbreak{}na(\allowbreak{}long\$Y), ]}).
+  \item \texttt{times} doit avoir la même longueur que \texttt{Y.\allowbreak{}col} et le même ordre.
+\end{itemize}
+
+\textbf{9. Format commun Shiny.} \texttt{e3\_\allowbreak{}to.\allowbreak{}unbalanced(\allowbreak{}data, id.\allowbreak{}col, times, Y.\allowbreak{}col, other.\allowbreak{}col)} → \texttt{objet} = données longues, \texttt{tableau} = dimensions et NA.
+
+\subsubsection{\texorpdfstring{\texttt{to.\allowbreak{}balanced}}{to.balanced}}
+\label{e3-4-3}
+
+\textbf{1. À quoi elle sert.} L'inverse : passer du format long au format large (une colonne par temps observé). C'est utile pour \texttt{summarybal(\allowbreak{})}, pour calculer des corrélations entre temps ou pour un tableau descriptif.
+
+\textbf{2. Arguments}
+
+{\small
+\begin{xltabular}{\linewidth}{@{}lLl@{}}
+\toprule
+\textbf{Argument} & \textbf{Rôle} & \textbf{Valeur} \\
+\midrule
+\endhead
+\texttt{data} & données longues & \texttt{mental.\allowbreak{}unbalanced} \\
+\texttt{id.\allowbreak{}col}, \texttt{time.\allowbreak{}col} & colonnes identifiant et temps & 1, 2 \\
+\texttt{Y.\allowbreak{}col} & mesure(s) & 3 \\
+\texttt{other.\allowbreak{}col} & variables par patient & \texttt{4:7} \\
+\bottomrule
+\end{xltabular}}
+
+\textbf{3. Ce qu'elle renvoie.} Un \texttt{data.\allowbreak{}frame} large : une ligne par patient, une colonne \texttt{Y.\allowbreak{}<temps>} par temps distinct.
+
+\textbf{4. Prérequis.} Données longues : on fait l'aller-retour \texttt{mental} → \texttt{to.\allowbreak{}unbalanced} → \texttt{to.\allowbreak{}balanced}.
+
+\textbf{5. Exemple}
+
+\begin{lstlisting}[style=eTroisR]
+mental.balanced <- to.balanced(mental.unbalanced, id.col = 1, time.col = 2,
+                               Y.col = 3, other.col = 4:7)
+# Contre-exemple : temps irréguliers
+hv.large <- to.balanced(heart.valve[, c("num", "time", "log.lvmi")],
+                        id.col = 1, time.col = 2, Y.col = 3)
+e3_to.balanced(mental)
+\end{lstlisting}
+
+\textbf{6. Sortie obtenue}
+
+\begin{SaveVerbatim}{eTroisSV}
+                                   jeu lignes colonnes NA_mesures
+                mental large (origine)    150       11        215
+                           mental long    900        7        215
+                 mental large (retour)    150       11        215
+ heart.valve large (temps irréguliers)    256      785     199716
+Noms des colonnes au retour : id, Y.t0, Y.t1, Y.t2, Y.t4, Y.t6, Y.t8,
+  treat, n.obs, surv.time, cens.ind.
+\end{SaveVerbatim}
+\eTroisSortie{eTroisSV}
+
+\textbf{7. Interprétation}
+
+\begin{itemize}
+  \item \textbf{Aller-retour sans perte} : les 900 valeurs (dont 215 NA) sont identiques à l'origine (\texttt{all.\allowbreak{}equal} vrai).
+  \item \textbf{Contre-exemple heart.valve} : 256 patients mais \textbf{785 colonnes}, dont 99,5 \% de NA. Les temps de mesure sont continus et propres à chaque patient : chaque temps distinct devient une colonne. Le format large n'a de sens que pour un \textbf{plan équilibré} (mêmes temps pour tous).
+\end{itemize}
+
+\textbf{8. Pièges}
+
+\begin{itemize}
+  \item Les temps doivent être exactement égaux d'un patient à l'autre (0,99 et 1,00 font deux colonnes). Arrondir ou regrouper les temps avant si nécessaire.
+  \item Les noms de colonnes sont construits avec le nom de la mesure.
+\end{itemize}
+
+\textbf{9. Format commun Shiny.} \texttt{e3\_\allowbreak{}to.\allowbreak{}balanced(\allowbreak{}data\_\allowbreak{}large, times, Y.\allowbreak{}col, other.\allowbreak{}col, contre\_\allowbreak{}exemple)} → \texttt{objet} = données larges, \texttt{tableau} = dimensions.
+
+\subsubsection{\texorpdfstring{\texttt{summarybal}}{summarybal}}
+\label{e3-4-4}
+
+\textbf{1. À quoi elle sert.} Décrire des données équilibrées : moyenne et variance de la réponse à chaque temps, et matrice de corrélation entre temps. C'est la première description à faire avant de choisir une structure de covariance.
+
+\textbf{2. Arguments}
+
+{\small
+\begin{xltabular}{\linewidth}{@{}lLL@{}}
+\toprule
+\textbf{Argument} & \textbf{Rôle} & \textbf{Valeur} \\
+\midrule
+\endhead
+\texttt{object} & données larges & \texttt{mental} \\
+\texttt{Y.\allowbreak{}col} & colonnes des mesures & \texttt{2:7} \\
+\texttt{times} & temps correspondants & \texttt{c(\allowbreak{}0, 1, 2, 4, 6, 8)} \\
+\texttt{use} & gestion des NA pour les corrélations & \texttt{"pairwise.\allowbreak{}complete.\allowbreak{}obs"} (le défaut \texttt{"all.\allowbreak{}obs"} donne ici le même résultat) \\
+\texttt{na.\allowbreak{}rm} & ignorer les NA dans moyennes et variances & TRUE \\
+\bottomrule
+\end{xltabular}}
+
+\textbf{3. Ce qu'elle renvoie.} Une liste : \texttt{mean.\allowbreak{}vect} (temps, moyenne), \texttt{variance} (une par temps), \texttt{cor.\allowbreak{}mtx} (6 × 6).
+
+\textbf{4. Prérequis.} Données au format large (\texttt{mental}).
+
+\textbf{5. Exemple}
+
+\begin{lstlisting}[style=eTroisR]
+summarybal(mental, Y.col = 2:7, times = c(0, 1, 2, 4, 6, 8), na.rm = TRUE)
+e3_summarybal(mental, groupe = "treat")   # + n observés et moyennes par groupe
+\end{lstlisting}
+
+\textbf{6. Sortie obtenue}
+
+\begin{SaveVerbatim}{eTroisSV}
+ temps n_observes pct_manquant moyenne variance moy_treat=1 n_treat=1 moy_treat=2 n_treat=2 moy_treat=3 n_treat=3
+     0        150          0.0   55.77   132.12       55.44        50       56.60        50       55.28        50
+     1        148          1.3   53.03   152.74       56.96        49       53.18        49       49.04        50
+     2        127         15.3   50.37   167.54       53.61        38       51.18        44       46.84        45
+     4        108         28.0   48.63   168.67       52.40        30       50.75        40       43.42        38
+     6         84         44.0   46.94   228.88       55.43        23       45.93        28       41.88        33
+     8         68         54.7   46.03   181.49       52.56        16       44.64        25       43.44        27
+
+Matrice de corrélation entre temps :
+     [,1] [,2] [,3] [,4] [,5] [,6]
+[1,] 1.00 0.59 0.45 0.42 0.34 0.30
+[2,] 0.59 1.00 0.78 0.68 0.66 0.61
+[3,] 0.45 0.78 1.00 0.80 0.71 0.62
+[4,] 0.42 0.68 0.80 1.00 0.81 0.74
+[5,] 0.34 0.66 0.71 0.81 1.00 0.87
+[6,] 0.30 0.61 0.62 0.74 0.87 1.00
+\end{SaveVerbatim}
+\eTroisSortie{eTroisSV}
+
+\textbf{7. Interprétation}
+
+\begin{itemize}
+  \item \textbf{Moyennes} : le score passe de 55,8 à 46,0 en 8 semaines (un score plus bas signifie un état moins grave). La baisse est nette dans le groupe 3 (55,3 → 43,4), plus faible dans le groupe 2 (56,6 → 44,6) et absente dans le groupe 1 (55,4 → 52,6).
+  \item \textbf{Sorties d'étude} : 150 patients mesurés à la semaine 0, mais \textbf{68 seulement à la semaine 8 (55 \% de manquants)}. Les sorties sont plus nombreuses dans le groupe 1 (16 restants sur 50).
+  \item \textbf{Variance} : elle augmente de 132 à 229 (semaine 6). Les patients se dispersent au cours du temps, ce qui va dans le sens d'une pente aléatoire.
+  \item \textbf{Corrélations} : 0,59 entre les semaines 0 et 1, mais 0,30 entre les semaines 0 et 8. Elle diminue quand l'écart de temps augmente (corrélation sérielle), sans tomber à 0 (effet patient stable).
+  \item \textbf{Point clé} : 63 patients sur 150 ont une sortie « potentiellement informative » (\texttt{cens.\allowbreak{}ind = 1}). Si ce sont les plus graves qui sortent, la moyenne des présents baisse artificiellement : comparer ces moyennes brutes entre groupes peut être biaisé. C'est la motivation même du modèle conjoint.
+\end{itemize}
+
+\textbf{8. Pièges.} Ne s'applique qu'à des données \textbf{équilibrées}. Le nombre de mesures par temps n'est pas donné par \texttt{summarybal} (nous l'ajoutons). La documentation de \texttt{mental} est fausse sur la taille (150 et non 100) et sur le codage de \texttt{treat} (1, 2, 3).
+
+\textbf{9. Format commun Shiny.} \texttt{e3\_\allowbreak{}summarybal(\allowbreak{}data, Y.\allowbreak{}col, times, groupe, use)} → \texttt{tableau} par temps ; \texttt{objet\$summarybal\$cor.\allowbreak{}mtx} pour une carte de chaleur.
+
+\subsubsection{\texorpdfstring{\texttt{subset.\allowbreak{}jointdata}}{subset.jointdata}}
+\label{e3-4-5}
+
+\textbf{1. À quoi elle sert.} Garder certains patients dans un objet \texttt{jointdata}, \textbf{dans les trois blocs à la fois} (longitudinal, survie, base). L'objet reste cohérent, ce que ne garantit pas un filtre fait à la main sur un seul \texttt{data.\allowbreak{}frame}.
+
+\textbf{2. Arguments.} \texttt{x} : objet \texttt{jointdata} (\texttt{heart.\allowbreak{}valve.\allowbreak{}jd}). \texttt{subj.\allowbreak{}subset} : vecteur d'identifiants \textbf{uniques} (patients décédés ou censurés).
+
+\textbf{3. Ce qu'elle renvoie.} Un objet \texttt{jointdata} restreint.
+
+\textbf{4. Prérequis.} \texttt{heart.\allowbreak{}valve.\allowbreak{}jd} (équipe 2).
+
+\textbf{5. Exemple}
+
+\begin{lstlisting}[style=eTroisR]
+ids_dcd  <- heart.valve.jd$survival$num[heart.valve.jd$survival$status == 1]
+ids_cens <- heart.valve.jd$survival$num[heart.valve.jd$survival$status == 0]
+jd_dcd  <- subset(heart.valve.jd, ids_dcd)
+jd_cens <- subset(heart.valve.jd, ids_cens)
+e3_subset.jointdata(heart.valve.jd)
+\end{lstlisting}
+
+\textbf{6. Sortie obtenue}
+
+\begin{SaveVerbatim}{eTroisSV}
+                 groupe sujets mesures mesures_par_sujet moyenne_Y moyenne_derniere_mesure
+ événement (status = 1)     54     161              2.98     5.108                   5.106
+   censuré (status = 0)    202     827              4.09     4.982                   4.968
+                   tous    256     988              3.86     5.002                   4.997
+\end{SaveVerbatim}
+\eTroisSortie{eTroisSV}
+
+\textbf{7. Interprétation}
+
+\begin{itemize}
+  \item Les patients décédés ont un log(LVMI) moyen plus élevé (5,108 contre 4,982, soit un LVMI supérieur d'environ 13 \%), y compris à leur dernière mesure (5,106 contre 4,968). Cela va dans le sens de γ > 0.
+  \item Ils ont aussi moins de mesures (2,98 contre 4,09 par patient) : ils \textbf{sortent plus tôt}. C'est exactement la sortie informative que le modèle conjoint prend en compte.
+\end{itemize}
+
+\textbf{8. Pièges.} \texttt{subj.\allowbreak{}subset} sans doublons. Les identifiants doivent exister. Ne pas comparer des AIC entre sous-ensembles.
+
+\textbf{9. Format commun Shiny.} \texttt{e3\_\allowbreak{}subset.\allowbreak{}jointdata(\allowbreak{}data, statut\_\allowbreak{}col, Y.\allowbreak{}col)} → \texttt{objet\$evenement}, \texttt{objet\$censure}, \texttt{tableau} comparatif.
+
+\subsubsection{\texorpdfstring{\texttt{sample.\allowbreak{}jointdata}}{sample.jointdata}}
+\label{e3-4-6}
+
+\textbf{1. À quoi elle sert.} Tirer au hasard \texttt{size} patients (avec toutes leurs données). Deux usages : rendre un graphique lisible (5 à 20 trajectoires au lieu de 256) et tester rapidement un code lent (par exemple un \texttt{jointSE}) sur un sous-échantillon.
+
+\textbf{2. Arguments}
+
+{\small
+\begin{xltabular}{\linewidth}{@{}llL@{}}
+\toprule
+\textbf{Argument} & \textbf{Rôle} & \textbf{Valeur} \\
+\midrule
+\endhead
+\texttt{x} & objet \texttt{jointdata} & \texttt{heart.\allowbreak{}valve.\allowbreak{}jd} \\
+\texttt{size} & nombre de patients & 20, puis 100 \\
+\texttt{replace} & tirage avec remise & FALSE (défaut \textbf{réel}) \\
+\bottomrule
+\end{xltabular}}
+
+\textbf{3. Ce qu'elle renvoie.} Un objet \texttt{jointdata}. Avec \texttt{replace = TRUE}, les patients sont renumérotés 1..size (c'est ce que fait \texttt{jointSE}).
+
+\textbf{4. Prérequis.} \texttt{heart.\allowbreak{}valve.\allowbreak{}jd}. Fixer la graine.
+
+\textbf{5. Exemple}
+
+\begin{lstlisting}[style=eTroisR]
+set.seed(94561)
+heart.jd.sample <- sample.jointdata(heart.valve.jd, size = 20)
+e3_sample.jointdata(heart.valve.jd, size = 20)
+e3_sample.jointdata(heart.valve.jd, size = 100, seed = 1)   # + temps de joint()
+\end{lstlisting}
+
+\textbf{6. Sortie obtenue}
+
+\begin{SaveVerbatim}{eTroisSV}
+                                      jeu sujets mesures evenements        ids_exemple
+                                  complet    256     988         54      1, 2, 3, 4, 5
+ échantillon (size = 20, replace = FALSE)     20      63          1 15, 20, 37, 45, 55
+
+                                       jeu sujets mesures evenements       ids_exemple temps_joint_s gamma
+                                   complet    256     988         54     1, 2, 3, 4, 5          0.36 1.311
+ échantillon (size = 100, replace = FALSE)    100     368         19 7, 13, 14, 20, 21          0.15 1.066
+\end{SaveVerbatim}
+\eTroisSortie{eTroisSV}
+
+\textbf{7. Interprétation}
+
+\begin{itemize}
+  \item 20 patients donnent un graphique lisible, mais \textbf{un seul décès} : impossible d'ajuster un modèle conjoint sur cet échantillon.
+  \item Avec 100 patients (19 décès), \texttt{joint(\allowbreak{})} passe de 0,36 s à 0,15 s, et γ change (1,066 contre 1,311). Un sous-échantillon sert à \textbf{tester un code}, pas à conclure.
+\end{itemize}
+
+\textbf{8. Pièges.} L'aide dit \texttt{replace = TRUE} par défaut, mais c'est \textbf{FALSE} en réalité. Avec \texttt{replace = TRUE}, un même patient peut apparaître plusieurs fois sous des numéros différents. Toujours fixer la graine.
+
+\textbf{9. Format commun Shiny.} \texttt{e3\_\allowbreak{}sample.\allowbreak{}jointdata(\allowbreak{}data, size, replace, seed, temps\_\allowbreak{}joint)} → \texttt{objet} = échantillon (à passer à \texttt{plot(\allowbreak{})}), \texttt{tableau} comparatif.
+
+\subsubsection{\texorpdfstring{\texttt{summary.\allowbreak{}jointdata}}{summary.jointdata}}
+\label{e3-4-7}
+
+\textbf{1. À quoi elle sert.} Vérifier rapidement le contenu d'un objet \texttt{jointdata} avant de modéliser : nombre de patients, variables et leurs classes, nombre de décès et de censures, temps de mesure.
+
+\textbf{2. Arguments.} \texttt{object} : objet \texttt{jointdata}.
+
+\textbf{3. Ce qu'elle renvoie.} Une liste de 5 éléments : \texttt{subjects}, \texttt{longitudinal} (nom et classe), \texttt{survival} (nombre de décès et de censures), \texttt{baseline} (nom et classe), \texttt{times} (les temps si l'étude est équilibrée avec au plus 20 temps, sinon un message).
+
+\textbf{4. Prérequis.} \texttt{heart.\allowbreak{}valve.\allowbreak{}jd} ; \texttt{mental.\allowbreak{}jd} (construit dans \texttt{run\_\allowbreak{}equipe3.\allowbreak{}R}) pour le cas équilibré.
+
+\textbf{5. Exemple}
+
+\begin{lstlisting}[style=eTroisR]
+summary(heart.valve.jd)
+e3_summary.jointdata(heart.valve.jd)
+e3_summary.jointdata(mental.jd)
+\end{lstlisting}
+
+\textbf{6. Sortie obtenue}
+
+\begin{SaveVerbatim}{eTroisSV}
+heart.valve.jd :
+ sujets 256 | longitudinal : time (numeric), log.lvmi (numeric)
+ Number of subjects that fail: 54 | censored: 202
+ baseline : age (numeric), hs (factor), sex (integer)
+ times : "Unbalanced longitudinal study or more than twenty observation times"
+
+mental.jd :
+ sujets 150 | longitudinal : time (numeric), Y (integer) | 63 événements, 87 censures
+ baseline : treat (integer) | temps : 0, 1, 2, 4, 6, 8
+\end{SaveVerbatim}
+\eTroisSortie{eTroisSV}
+
+\textbf{7. Interprétation.} heart.valve : 21,1 \% de décès (54/256), étude non équilibrée (temps propres à chaque patient). \texttt{hs} est un facteur, donc \texttt{joint(\allowbreak{})} estimera un coefficient pour \texttt{Stentless valve} contre \texttt{Homograft}. Pour mental, les 6 temps du plan apparaissent bien, et 63 patients ont une sortie potentiellement informative.
+
+\textbf{8. Pièges.} \texttt{treat} est de classe \texttt{integer} dans \texttt{mental} : il serait traité comme une variable \textbf{numérique} (1, 2, 3) dans un modèle. Il faut le passer en \texttt{factor(\allowbreak{})} pour comparer des groupes. Le statut ne doit pas être repéré par sa position (voir \ref{e3-1-3}, point 8).
+
+\textbf{9. Format commun Shiny.} \texttt{e3\_\allowbreak{}summary.\allowbreak{}jointdata(\allowbreak{}data)} → \texttt{tableau} (élément / contenu).
+
+\subsection{Personne 3 : graphiques et comparaison des modèles}
+\label{e3-5}
+
+Les 4 fonctions graphiques dessinent en base R et renvoient \texttt{invisible(\allowbreak{}NULL)}. Les figures sont enregistrées dans \texttt{sorties/\allowbreak{}figures/} et reproduites ci-dessous.
+
+\subsubsection{\texorpdfstring{\texttt{plot.\allowbreak{}jointdata}}{plot.jointdata}}
+\label{e3-5-1}
+
+\textbf{1. À quoi elle sert.} Tracer les \textbf{trajectoires individuelles} (« spaghetti plot ») d'un marqueur : une ligne par patient. C'est le premier graphique de toute analyse longitudinale : il montre le niveau, la tendance, la dispersion entre patients et l'irrégularité des visites.
+
+\textbf{2. Arguments}
+
+{\small
+\begin{xltabular}{\linewidth}{@{}lLl@{}}
+\toprule
+\textbf{Argument} & \textbf{Rôle} & \textbf{Valeur} \\
+\midrule
+\endhead
+\texttt{x} & objet \texttt{jointdata} & \texttt{heart.\allowbreak{}valve.\allowbreak{}jd} \\
+\texttt{Y.\allowbreak{}col} & variable à tracer & \texttt{"log.\allowbreak{}lvmi"} \\
+\texttt{type} & \texttt{"l"} lignes (défaut), \texttt{"p"} points, \texttt{"b"} les deux & \texttt{"l"} \\
+\texttt{xlab}, \texttt{main}, \texttt{xlim}, \texttt{ylim} & habillage & titre en français \\
+\texttt{.\allowbreak{}.\allowbreak{}.} & options graphiques (\texttt{col}, \texttt{lwd}…) & \texttt{col = "grey60"} \\
+\bottomrule
+\end{xltabular}}
+
+\textbf{3. Ce qu'elle renvoie.} Rien (un graphique).
+
+\textbf{4. Prérequis.} \texttt{heart.\allowbreak{}valve.\allowbreak{}jd}.
+
+\textbf{5. Exemple}
+
+\begin{lstlisting}[style=eTroisR]
+plot(heart.valve.jd, Y.col = "log.lvmi", col = "grey60",
+     main = "Trajectoires individuelles de log(LVMI)", xlab = "Temps depuis la chirurgie (années)")
+e3_plot.jointdata(heart.valve.jd)   # + tendance moyenne lowess en rouge
+\end{lstlisting}
+
+\textbf{6. Sortie obtenue.} figure~\ref{fig-e3-plot-jointdata}.
+
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.75\linewidth]{p3_plot_jointdata.png}
+\caption{Trajectoires individuelles de log(LVMI) avec \texttt{plot.jointdata} ; en rouge, la tendance moyenne (lowess).}
+\label{fig-e3-plot-jointdata}
+\end{figure}
+
+\textbf{7. Interprétation.} Les log(LVMI) vont de 3,56 à 6,35, avec une forte dispersion entre patients pour un écart de suivi faible, ce qui confirme un effet patient (74 \% de la variance). La tendance moyenne (lowess) baisse légèrement d'environ 5,08 à 4,93 vers 1,5–2 ans (régression de la masse ventriculaire après la chirurgie), puis remonte lentement vers 5,05. Le modèle linéaire en temps de \texttt{joint(\allowbreak{})} ne capte que la tendance globale (−0,007 par an). Quelques segments presque verticaux près de t = 0 correspondent à deux mesures très proches dans le temps mais très différentes : c'est l'erreur de mesure.
+
+\textbf{8. Pièges.} L'axe des y s'appelle toujours « value » : \texttt{ylab} provoque une erreur. Avec \texttt{Y.\allowbreak{}col} absent, toutes les variables longitudinales sont tracées et \texttt{par(\allowbreak{}mfrow)} est modifié. Avec 256 patients, utiliser une couleur claire.
+
+\textbf{9. Format commun Shiny.} \texttt{e3\_\allowbreak{}plot.\allowbreak{}jointdata(\allowbreak{}data, Y.\allowbreak{}col, col, lissage, main, xlab)} dans \texttt{renderPlot(\allowbreak{})}.
+
+\subsubsection{\texorpdfstring{\texttt{lines.\allowbreak{}jointdata}}{lines.jointdata}}
+\label{e3-5-2}
+
+\textbf{1. À quoi elle sert.} \textbf{Ajouter} des trajectoires à un graphique déjà ouvert par \texttt{plot(\allowbreak{})}. On superpose ainsi des groupes dans des couleurs différentes.
+
+\textbf{2. Arguments.} \texttt{x} : objet \texttt{jointdata} (souvent un sous-ensemble) ; \texttt{Y.\allowbreak{}col} : \textbf{une seule} variable ; \texttt{.\allowbreak{}.\allowbreak{}.} : \texttt{col}, \texttt{lwd}, \texttt{lty}.
+
+\textbf{3. Ce qu'elle renvoie.} Rien (ajoute des lignes).
+
+\textbf{4. Prérequis.} Un graphique ouvert (\texttt{plot.\allowbreak{}jointdata}) ; \texttt{subset.\allowbreak{}jointdata} ou \texttt{sample.\allowbreak{}jointdata} pour choisir les patients.
+
+\textbf{5. Exemple}
+
+\begin{lstlisting}[style=eTroisR]
+plot(subset(heart.valve.jd, ids_cens), Y.col = "log.lvmi", col = "grey75")
+lines(subset(heart.valve.jd, ids_dcd), Y.col = "log.lvmi", col = "red")
+e3_lines.jointdata(heart.valve.jd, mode = "statut")
+e3_lines.jointdata(heart.valve.jd, mode = "echantillon", size = 5, seed = 1)
+\end{lstlisting}
+
+\textbf{6. Sortie obtenue.} figure~\ref{fig-e3-lines-statut} (décédés en rouge, censurés en gris) ; figure~\ref{fig-e3-lines-echantillon} (5 patients ayant au moins 3 mesures : 17, 56, 67, 90, 205).
+
+
+\begin{figure}[htbp]
+\centering
+\begin{minipage}[t]{0.49\linewidth}
+\centering
+\includegraphics[width=\linewidth]{p3_lines_statut.png}
+\caption{Trajectoires des patients décédés (rouge) ajoutées avec \texttt{lines.jointdata} sur celles des patients censurés (gris).}
+\label{fig-e3-lines-statut}
+\end{minipage}
+\hfill
+\begin{minipage}[t]{0.49\linewidth}
+\centering
+\includegraphics[width=\linewidth]{p3_lines_echantillon.png}
+\caption{Cinq patients tirés parmi ceux qui ont au moins 3 mesures (\texttt{sample.jointdata} puis \texttt{lines.jointdata}).}
+\label{fig-e3-lines-echantillon}
+\end{minipage}
+\end{figure}
+
+\textbf{7. Interprétation}
+
+\begin{itemize}
+  \item Les trajectoires des 54 décédés (rouge) sont plus \textbf{courtes} (sortie précoce) et plutôt dans la \textbf{moitié haute} du nuage, comme le confirment les moyennes (5,11 contre 4,98).
+  \item Sur l'échantillon, chaque patient a son niveau propre et sa propre évolution : le patient 90 passe de 4,9 à environ 5,5, le patient 205 baisse de 5,4 à 4,7. Cela illustre la pente aléatoire.
+\end{itemize}
+
+\textbf{8. Pièges.} \texttt{lines(\allowbreak{})} sans graphique ouvert provoque une erreur. Plusieurs \texttt{Y.\allowbreak{}col} donnent l'erreur « Only one longitudinal response is possible to plot ». Un patient à une seule mesure n'a pas de ligne : nous tirons parmi les patients à 3 mesures ou plus. Fixer \texttt{xlim}/\texttt{ylim} sur le premier \texttt{plot(\allowbreak{})} pour que les lignes ajoutées ne sortent pas du cadre.
+
+\textbf{9. Format commun Shiny.} \texttt{e3\_\allowbreak{}lines.\allowbreak{}jointdata(\allowbreak{}data, Y.\allowbreak{}col, mode = c(\allowbreak{}"statut", "echantillon"), size, seed, min\_\allowbreak{}mesures)} dans \texttt{renderPlot(\allowbreak{})}.
+
+\subsubsection{\texorpdfstring{\texttt{points.\allowbreak{}jointdata}}{points.jointdata}}
+\label{e3-5-3}
+
+\textbf{1. À quoi elle sert.} \textbf{Ajouter} les mesures elles-mêmes (un point par visite) à un graphique ouvert. On voit alors quand et combien de fois chaque patient a été mesuré.
+
+\textbf{2. Arguments.} \texttt{x}, \texttt{Y.\allowbreak{}col} (une seule variable), \texttt{.\allowbreak{}.\allowbreak{}.} (\texttt{col}, \texttt{pch}, \texttt{cex}).
+
+\textbf{3. Ce qu'elle renvoie.} Rien (ajoute des points).
+
+\textbf{4. Prérequis.} Un graphique ouvert ; \texttt{sample.\allowbreak{}jointdata} et \texttt{subset.\allowbreak{}jointdata}.
+
+\textbf{5. Exemple}
+
+\begin{lstlisting}[style=eTroisR]
+plot(heart.valve.jd, Y.col = "log.lvmi", col = "grey85")
+set.seed(7); ech <- sample.jointdata(heart.valve.jd, size = 4)
+for (k in ech$subject) {
+  lines(subset(ech, k), Y.col = "log.lvmi", lty = 2)
+  points(subset(ech, k), Y.col = "log.lvmi", pch = 19)
+}
+e3_points.jointdata(heart.valve.jd, size = 4, seed = 7)
+\end{lstlisting}
+
+\textbf{6. Sortie obtenue.} figure~\ref{fig-e3-points-jointdata} : patient 42 (3 mesures), 159 (5 mesures), 211 (1 mesure), 220 (1 mesure).
+
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.75\linewidth]{p3_points_jointdata.png}
+\caption{Mesures de 4 patients tirés au hasard : \texttt{lines.jointdata} (tirets) et \texttt{points.jointdata} (points).}
+\label{fig-e3-points-jointdata}
+\end{figure}
+
+\textbf{7. Interprétation.} Les visites ont lieu à des temps \textbf{irréguliers} (par exemple 2,8 ; 4,0 ; 4,8 ans pour le patient 42) et en nombre très variable (1 à 5 ici, 1 à 10 dans l'étude ; 51 patients n'ont qu'une mesure). Deux conséquences : il faut le format long et un modèle à temps continu (pas d'ANOVA à temps fixes) ; et pour 51 patients, la trajectoire individuelle n'est pas identifiable seule : les effets aléatoires empruntent l'information aux autres patients.
+
+\textbf{8. Pièges.} Mêmes contraintes que \texttt{lines(\allowbreak{})}. \texttt{points(\allowbreak{})} seul donne un nuage sans lien entre les mesures d'un même patient : le combiner avec \texttt{lines(\allowbreak{})}.
+
+\textbf{9. Format commun Shiny.} \texttt{e3\_\allowbreak{}points.\allowbreak{}jointdata(\allowbreak{}data, Y.\allowbreak{}col, size, seed)} dans \texttt{renderPlot(\allowbreak{})}.
+
+\subsubsection{\texorpdfstring{\texttt{plot.\allowbreak{}vargm}}{plot.vargm} (et \texorpdfstring{\texttt{e3\_\allowbreak{}resume\_\allowbreak{}vargm}}{e3\_resume\_vargm} pour les chiffres)}
+\label{e3-5-4}
+
+\textbf{1. À quoi elle sert.} Tracer le \textbf{variogramme empirique}, l'outil de Diggle \cite{diggle2002} pour décrire la structure de corrélation d'un marqueur répété. Pour chaque paire de mesures d'un \textbf{même} patient, on calcule l'écart de temps $u = |t_j - t_k|$ et le demi-carré de la différence $v = \tfrac{1}{2}(r_j - r_k)^2$. La moyenne de v en fonction de u s'appelle le variogramme. La ligne horizontale sigma2 est la variance totale, estimée sur des paires de patients \textbf{différents}.
+
+\textbf{Comment le lire} :
+
+\begin{itemize}
+  \item \textbf{effet pépite} (\emph{nugget}) : la valeur quand u → 0, soit la variance de l'\textbf{erreur de mesure} (deux mesures très proches ne diffèrent que par l'erreur) ;
+  \item \textbf{palier} (\emph{sill}) : sigma2, la variance totale ;
+  \item \textbf{palier − pépite} : la variance des différences stables entre patients (intercept aléatoire) ;
+  \item \textbf{pente} : si le variogramme monte avec u, la corrélation baisse avec l'écart de temps (pente aléatoire ou corrélation sérielle).
+\end{itemize}
+
+\textbf{2. Arguments}
+
+{\small
+\begin{xltabular}{\linewidth}{@{}lLL@{}}
+\toprule
+\textbf{Argument} & \textbf{Rôle} & \textbf{Valeur} \\
+\midrule
+\endhead
+\texttt{x} & objet \texttt{vargm} & \texttt{heart.\allowbreak{}vgm} \\
+\texttt{points} & afficher le nuage des (u, v) & FALSE (lisible), TRUE (complet) \\
+\texttt{smooth} & lissage par spline au lieu de moyennes par classe & FALSE \\
+\texttt{bdw} & largeur des classes de u & NULL = (max − min)/10 \\
+\texttt{follow.\allowbreak{}time} & intervalle de u à tracer & NULL \\
+\bottomrule
+\end{xltabular}}
+
+\textbf{3. Ce qu'elle renvoie.} Rien (un graphique).
+
+\textbf{4. Prérequis.} \texttt{heart.\allowbreak{}vgm} (équipe 2) : \texttt{variogram(\allowbreak{})} sur les résidus de \texttt{lm(\allowbreak{}log.\allowbreak{}lvmi \textasciitilde{} time + hs + age + sex)}.
+
+\textbf{5. Exemple}
+
+\begin{lstlisting}[style=eTroisR]
+d <- merge(heart.valve.jd$longitudinal, heart.valve.jd$baseline, by = "num")
+heart.vgm <- variogram(indv = d$num, time = d$time,
+                       Y = resid(lm(log.lvmi ~ time + hs + age + sex, data = d)))
+plot(heart.vgm, points = FALSE, ylim = c(0, 0.17))
+e3_plot.vargm(heart.vgm, points = FALSE); e3_resume_vargm(heart.vgm)
+\end{lstlisting}
+
+\textbf{6. Sortie obtenue.} figure~\ref{fig-e3-plot-vargm} et figure~\ref{fig-e3-plot-vargm-points}.
+
+
+\begin{figure}[htbp]
+\centering
+\begin{minipage}[t]{0.49\linewidth}
+\centering
+\includegraphics[width=\linewidth]{p3_plot_vargm.png}
+\caption{Variogramme empirique des résidus avec \texttt{plot.vargm} (\texttt{points = FALSE}).}
+\label{fig-e3-plot-vargm}
+\end{minipage}
+\hfill
+\begin{minipage}[t]{0.49\linewidth}
+\centering
+\includegraphics[width=\linewidth]{p3_plot_vargm_points.png}
+\caption{Variogramme avec le nuage des 2\,189 paires intra-sujet (\texttt{points = TRUE}).}
+\label{fig-e3-plot-vargm-points}
+\end{minipage}
+\end{figure}
+
+\begin{SaveVerbatim}{eTroisSV}
+2189 paires intra-sujet ; sigma2 = 0.1354
+ classe_u paires v_moyen part_de_sigma2_pct
+  [0,0.5]     71  0.0522               38.6
+  (0.5,1]    295  0.0266               19.7
+    (1,2]    524  0.0414               30.6
+    (2,3]    439  0.0390               28.8
+    (3,4]    319  0.0493               36.4
+    (4,6]    397  0.0543               40.1
+    (6,8]    130  0.0872               64.4
+  (8,Inf]     14  0.1478              109.2
+\end{SaveVerbatim}
+\eTroisSortie{eTroisSV}
+
+\textbf{7. Interprétation}
+
+\begin{itemize}
+  \item \textbf{Pépite} ≈ 0,032 (moyenne pour u ≤ 1 an), soit 23 \% de sigma2. C'est l'ordre de grandeur de la variance résiduelle estimée par \texttt{joint(\allowbreak{})} (0,037) : la part d'erreur de mesure est cohérente.
+  \item \textbf{Palier − pépite} ≈ 0,104 (77 \%). C'est presque exactement Var(U₀) estimée par \texttt{joint(\allowbreak{})} (0,105) : forte variance stable entre patients, donc intercept aléatoire indispensable.
+  \item \textbf{Le variogramme monte} : environ 0,04 jusqu'à 4 ans, 0,054 entre 4 et 6 ans, 0,087 entre 6 et 8 ans. Deux mesures éloignées d'un même patient se ressemblent moins que deux mesures proches. Cela plaide pour \textbf{\texttt{model = "intslope"} plutôt que \texttt{"int"}}, en accord avec l'AIC (813 contre 858). La dernière classe (14 paires seulement) est instable.
+\end{itemize}
+
+\textbf{8. Pièges}
+
+\begin{itemize}
+  \item \texttt{variogram(\allowbreak{})} prend 15 à 20 s ici (coût quadratique) : le calculer une fois (objet commun), pas à chaque clic dans Shiny.
+  \item Calculer le variogramme sur des \textbf{résidus}, pas sur des données brutes avec une tendance.
+  \item \texttt{points = TRUE} donne 2 189 points dont beaucoup hors cadre : fixer \texttt{ylim}.
+  \item Les classes sont de largeur égale : les dernières contiennent peu de paires.
+\end{itemize}
+
+\textbf{9. Format commun Shiny.} \texttt{e3\_\allowbreak{}plot.\allowbreak{}vargm(\allowbreak{}vgm, points, smooth, follow.\allowbreak{}time, ylim)} dans \texttt{renderPlot(\allowbreak{})} ; \texttt{e3\_\allowbreak{}resume\_\allowbreak{}vargm(\allowbreak{}vgm)\$tableau} dans \texttt{renderTable(\allowbreak{})}.
+
+\subsubsection{Comparaison : modèle conjoint, modèle mixte seul, Cox seul}
+\label{e3-5-5}
+
+\textbf{Modèles ajustés avec les mêmes covariables}
+
+\begin{lstlisting}[style=eTroisR]
+d_long <- merge(heart.valve.jd$longitudinal, heart.valve.jd$baseline, by = "num")
+d_surv <- merge(heart.valve.jd$survival, heart.valve.jd$baseline, by = "num")
+m_lme <- lme(log.lvmi ~ time + hs + age + sex, random = ~ time | num,
+             data = d_long, method = "ML")          # (a) mêmes effets fixes et aléatoires
+m_cox <- coxph(Surv(fuyrs, status) ~ hs + age + sex, data = d_surv)   # (b)
+# (c) fit.joint, SE bootstrap = fit.joint.se
+res <- e3_comparaison(heart.valve.jd, fit.joint, se = fit.joint.se, bonus = TRUE)
+\end{lstlisting}
+
+\textbf{Tableau côte à côte.} Chaque cellule « Séparé » ou « Conjoint » donne l'estimation suivie de sa SE entre parenthèses (SE du modèle conjoint = bootstrap, 30 réplications ; IC du modèle conjoint = percentiles bootstrap ; IC des modèles séparés = estimation ± 1,96 SE)
+
+{\footnotesize
+\begin{xltabular}{\linewidth}{@{}Lllllr@{}}
+\toprule
+\textbf{Paramètre} & \textbf{Séparé} & \textbf{IC séparé} & \textbf{Conjoint} & \textbf{IC bootstrap} & \textbf{Écart} \\
+\midrule
+\endhead
+\multicolumn{6}{@{}l}{\textit{Sous-modèle longitudinal : \texttt{lme} seul contre modèle conjoint}} \\
+(Intercept) & 5,0674 (0,1170) & [4,838 ; 5,297] & 5,0579 (0,1076) & [4,847 ; 5,285] & −0,2 \% \\
+time & −0,0089 (0,0049) & [−0,0185 ; 0,0008] & −0,0072 (0,0045) & [−0,0129 ; 0,0029] & +19 \% \\
+hsStentless valve & 0,0673 (0,0455) & [−0,022 ; 0,156] & 0,0663 (0,0418) & [−0,015 ; 0,128] & −1,5 \% \\
+age & −0,0004 (0,0019) & [−0,004 ; 0,003] & −0,0003 (0,0017) & [−0,004 ; 0,003] & -- \\
+sex & −0,1754 (0,0458) & [−0,265 ; −0,086] & −0,1743 (0,0474) & [−0,272 ; −0,093] & +0,7 \% \\
+\addlinespace
+\multicolumn{6}{@{}l}{\textit{Sous-modèle de survie : \texttt{coxph} seul contre modèle conjoint}} \\
+hsStentless valve & 0,1101 (0,3107) & [−0,499 ; 0,719] & 0,1796 (0,3459) & [−0,270 ; 0,909] & +63 \% \\
+age & 0,1005 (0,0178) & [0,066 ; 0,136] & 0,1037 (0,0203) & [0,060 ; 0,135] & +3,2 \% \\
+sex & −0,0105 (0,2983) & [−0,595 ; 0,574] & −0,0178 (0,2612) & [−0,465 ; 0,489] & -- \\
+\addlinespace
+\multicolumn{6}{@{}l}{\textit{Association latente}} \\
+γ & (supposé 0) & -- & 1,3108 (0,5053) & [0,409 ; 2,098] & -- \\
+\addlinespace
+\multicolumn{6}{@{}l}{\textit{Bonus : Cox avec le marqueur dépendant du temps (dernière valeur mesurée, p = 0,0036)}} \\
+log.lvmi & 1,1642 (0,4003) & [0,380 ; 1,949] & γ = 1,3108 & [0,409 ; 2,098] & +12,6 \% \\
+\bottomrule
+\end{xltabular}}
+
+\textbf{Interprétation}
+
+\begin{enumerate}
+  \item \textbf{Sous-modèle longitudinal.} La pente de temps vaut −0,0089 par an avec le modèle mixte seul, contre −0,0072 avec le modèle conjoint, soit 19 \% plus forte en valeur absolue dans l'analyse séparée. C'est le sens attendu d'une \textbf{sortie informative}. Les patients au LVMI élevé meurent plus tôt (γ > 0, subset en \ref{e3-4-5}), si bien qu'en fin de suivi on ne mesure plus que des survivants au LVMI plus bas. L'analyse séparée lit cela comme une baisse plus rapide. Le modèle conjoint, qui relie la sortie au niveau latent, corrige ce biais. \textbf{Mais} ici l'écart (0,0017) est inférieur à une SE (0,0045) : les conclusions ne changent pas, et les autres effets fixes sont presque identiques. Avec 21 \% de décès, le biais reste modeste ; il serait plus fort avec une sortie plus fréquente (comme dans \texttt{mental}, 55 \% de manquants).
+  \item \textbf{Sous-modèle de survie.} Les effets sont du même ordre. Le facteur \texttt{age} est stable (HR 1,106 contre 1,109). L'effet de \texttt{hs} change le plus (HR 1,12 contre 1,20), mais il reste très imprécis et non significatif dans les deux cas. Le modèle conjoint ajoute surtout \textbf{γ}, l'information que les modèles séparés ignorent (ils supposent γ = 0) : la trajectoire du LVMI prédit le décès, au-delà de l'âge.
+  \item \textbf{Bonus : Cox avec le marqueur dépendant du temps.} On utilise la dernière valeur mesurée de log(LVMI), construite avec \texttt{survival::tmerge}. Coefficient 1,164 (HR 3,20 par unité, soit 1,12 pour +0,1), contre γ = 1,311 (1,14 pour +0,1). Ce ne sont pas exactement les mêmes paramètres : γ porte sur l'écart latent du patient à la moyenne de son groupe, le Cox sur la valeur mesurée. Mais ils mesurent tous deux le lien entre marqueur et risque. Le coefficient du Cox est \textbf{plus petit} (−11 \%), comme le prévoit la théorie, pour deux raisons. (a) \textbf{Erreur de mesure} : la valeur observée contient l'erreur ε (écart-type 0,19), ce qui « dilue » le coefficient vers 0 (biais d'atténuation). (b) \textbf{Valeur figée entre deux visites} : on garde une mesure parfois vieille de plusieurs années, alors que la vraie valeur évolue. Le modèle conjoint utilise la trajectoire latente, sans erreur et définie à chaque instant. Les 254 intervalles avant la première mesure de chaque patient sont exclus du Cox (0 décès concerné).
+  \item \textbf{Log-vraisemblances : ce qui est comparable et ce qui ne l'est pas.}
+\end{enumerate}
+
+{\small
+\begin{xltabular}{\linewidth}{@{}LlL@{}}
+\toprule
+\textbf{Modèle} & \textbf{logLik} & \textbf{Comparable avec…} \\
+\midrule
+\endhead
+conjoint, totale & −394,71 & autres modèles conjoints sur les mêmes données (AIC, test du rapport de vraisemblance si modèles emboîtés, ex. sepassoc : LR = 4,60, p = 0,032) \\
+conjoint, part longitudinale (\texttt{jointy}) & −104,52 & lme seul en ML : −104,45. Presque identiques : intégrer la survie ne dégrade pas l'ajustement du marqueur. \\
+conjoint, part survie (\texttt{jointn}) & −290,19 & \textbf{pas} avec coxph : la vraisemblance de joineR inclut le risque de base \\
+Cox seul (vraisemblance \textbf{partielle}) & −240,43 & seulement avec d'autres coxph sur les mêmes données \\
+\bottomrule
+\end{xltabular}}
+
+Additionner lme (ML) et Cox (partielle) pour les opposer au modèle conjoint n'aurait pas de sens : les échelles diffèrent. Un lme ajusté en REML (le défaut de \texttt{lme}) ne serait pas non plus comparable à un modèle en ML. Pour tester l'association, on s'appuie donc sur l'\textbf{IC bootstrap de γ}, qui exclut 0.
+
+\textbf{Conclusion clinique cohérente} : les trois approches concluent que l'âge augmente fortement le risque de décès, que les femmes ont un LVMI plus bas et que le type de valve n'a pas d'effet démontré. Seul le modèle conjoint montre et quantifie, sans biais d'atténuation, que \textbf{la persistance d'une masse ventriculaire élevée après la chirurgie est associée à la mortalité}.
+
+\subsection{Scripts au format commun}
+\label{e3-6}
+
+Tous les fichiers sont dans \texttt{equipe3/}. Chaque fichier \texttt{R/\allowbreak{}e3\_\allowbreak{}*.\allowbreak{}R} contient \textbf{une seule fonction} avec des arguments par défaut, une graine en argument quand il y a de l'aléatoire, et un exemple d'appel en commentaire. Aucun \texttt{setwd(\allowbreak{})}, \texttt{rm(\allowbreak{}list = ls(\allowbreak{}))}, \texttt{install.\allowbreak{}packages(\allowbreak{})}, \texttt{View(\allowbreak{})}, \texttt{print(\allowbreak{})} de débogage ni chemin absolu. Aucune fonction n'écrit sur le disque.
+
+{\small
+\begin{xltabular}{\linewidth}{@{}LLl@{}}
+\toprule
+\textbf{Fichier} & \textbf{Contenu} & \textbf{Personne} \\
+\midrule
+\endhead
+\texttt{00\_\allowbreak{}setup.\allowbreak{}R} & chargement de joineR, survival, nlme ; vérification de la version ; \texttt{source(\allowbreak{})} de tous les \texttt{R/\allowbreak{}e3\_\allowbreak{}*.\allowbreak{}R} & – \\
+\texttt{00\_\allowbreak{}objets\_\allowbreak{}communs.\allowbreak{}R} & crée \texttt{heart.\allowbreak{}valve.\allowbreak{}jd}, \texttt{fit.\allowbreak{}joint}, \texttt{heart.\allowbreak{}vgm}, \texttt{fit.\allowbreak{}joint.\allowbreak{}se} s'ils n'existent pas ; vérifie le contrat & – \\
+\texttt{R/\allowbreak{}e3\_\allowbreak{}joint.\allowbreak{}R} & \texttt{e3\_\allowbreak{}joint(\allowbreak{})} & P1 \\
+\texttt{R/\allowbreak{}e3\_\allowbreak{}structure\_\allowbreak{}joint.\allowbreak{}R} & \texttt{e3\_\allowbreak{}structure\_\allowbreak{}joint(\allowbreak{})} & P1 \\
+\texttt{R/\allowbreak{}e3\_\allowbreak{}summary.\allowbreak{}joint.\allowbreak{}R} & \texttt{e3\_\allowbreak{}summary.\allowbreak{}joint(\allowbreak{})} & P1 \\
+\texttt{R/\allowbreak{}e3\_\allowbreak{}tidy.\allowbreak{}joint.\allowbreak{}R} & \texttt{e3\_\allowbreak{}tidy.\allowbreak{}joint(\allowbreak{})} (avec correction du bug) & P1 \\
+\texttt{R/\allowbreak{}e3\_\allowbreak{}glance.\allowbreak{}joint.\allowbreak{}R} & \texttt{e3\_\allowbreak{}glance.\allowbreak{}joint(\allowbreak{})} & P1 \\
+\texttt{R/\allowbreak{}e3\_\allowbreak{}simjoint.\allowbreak{}R} & \texttt{e3\_\allowbreak{}simjoint(\allowbreak{})} & P1 \\
+\texttt{R/\allowbreak{}e3\_\allowbreak{}jointSE.\allowbreak{}R} & \texttt{e3\_\allowbreak{}jointSE(\allowbreak{})} & P2 \\
+\texttt{R/\allowbreak{}e3\_\allowbreak{}to.\allowbreak{}unbalanced.\allowbreak{}R} & \texttt{e3\_\allowbreak{}to.\allowbreak{}unbalanced(\allowbreak{})} & P2 \\
+\texttt{R/\allowbreak{}e3\_\allowbreak{}to.\allowbreak{}balanced.\allowbreak{}R} & \texttt{e3\_\allowbreak{}to.\allowbreak{}balanced(\allowbreak{})} & P2 \\
+\texttt{R/\allowbreak{}e3\_\allowbreak{}summarybal.\allowbreak{}R} & \texttt{e3\_\allowbreak{}summarybal(\allowbreak{})} & P2 \\
+\texttt{R/\allowbreak{}e3\_\allowbreak{}subset.\allowbreak{}jointdata.\allowbreak{}R} & \texttt{e3\_\allowbreak{}subset.\allowbreak{}jointdata(\allowbreak{})} & P2 \\
+\texttt{R/\allowbreak{}e3\_\allowbreak{}sample.\allowbreak{}jointdata.\allowbreak{}R} & \texttt{e3\_\allowbreak{}sample.\allowbreak{}jointdata(\allowbreak{})} & P2 \\
+\texttt{R/\allowbreak{}e3\_\allowbreak{}summary.\allowbreak{}jointdata.\allowbreak{}R} & \texttt{e3\_\allowbreak{}summary.\allowbreak{}jointdata(\allowbreak{})} & P2 \\
+\texttt{R/\allowbreak{}e3\_\allowbreak{}plot.\allowbreak{}jointdata.\allowbreak{}R} & \texttt{e3\_\allowbreak{}plot.\allowbreak{}jointdata(\allowbreak{})} & P3 \\
+\texttt{R/\allowbreak{}e3\_\allowbreak{}lines.\allowbreak{}jointdata.\allowbreak{}R} & \texttt{e3\_\allowbreak{}lines.\allowbreak{}jointdata(\allowbreak{})} & P3 \\
+\texttt{R/\allowbreak{}e3\_\allowbreak{}points.\allowbreak{}jointdata.\allowbreak{}R} & \texttt{e3\_\allowbreak{}points.\allowbreak{}jointdata(\allowbreak{})} & P3 \\
+\texttt{R/\allowbreak{}e3\_\allowbreak{}plot.\allowbreak{}vargm.\allowbreak{}R} & \texttt{e3\_\allowbreak{}plot.\allowbreak{}vargm(\allowbreak{})} & P3 \\
+\texttt{R/\allowbreak{}e3\_\allowbreak{}resume\_\allowbreak{}vargm.\allowbreak{}R} & \texttt{e3\_\allowbreak{}resume\_\allowbreak{}vargm(\allowbreak{})} (chiffres du variogramme) & P3 \\
+\texttt{R/\allowbreak{}e3\_\allowbreak{}comparaison.\allowbreak{}R} & \texttt{e3\_\allowbreak{}comparaison(\allowbreak{})} (lme, Cox, conjoint, bonus Cox dépendant du temps) & P3 \\
+\texttt{run\_\allowbreak{}equipe3.\allowbreak{}R} & exécute \textbf{toutes} les analyses sans modification (≈ 2 min), enregistre les figures PNG & – \\
+\texttt{sorties/\allowbreak{}sortie\_\allowbreak{}run\_\allowbreak{}equipe3.\allowbreak{}txt} & sortie console complète de la dernière exécution & – \\
+\texttt{sorties/\allowbreak{}figures/\allowbreak{}*.\allowbreak{}png} & 6 figures pour le rapport LaTeX & – \\
+\bottomrule
+\end{xltabular}}
+
+Lancement :
+
+\begin{lstlisting}[style=eTroisR]
+source("equipe3/run_equipe3.R", encoding = "UTF-8")    # depuis la racine du projet
+\end{lstlisting}
+
+\subsection{README pour l'équipe 4}
+\label{e3-7}
+
+Voir \texttt{README\_\allowbreak{}equipe4.\allowbreak{}md} : chargement, objets requis, format de retour, liste des fonctions et de leurs arguments, mini application Shiny (\texttt{renderPlot}, \texttt{renderTable}, \texttt{renderText}), pièges. L'exemple Shiny a été testé avec \texttt{shiny::testServer(\allowbreak{})} : graphique, tableau et texte se calculent sans erreur, avant et après le calcul du bootstrap.

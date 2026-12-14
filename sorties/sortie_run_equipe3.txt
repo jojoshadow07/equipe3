@@ -1,0 +1,505 @@
+
+==================== ÉTAPE 0 : versions ====================
+joineR 1.2.9 | survival 3.8.12 | nlme 3.1.171 
+R version 4.6.2 (2026-10-29 ucrt)
+Platform: x86_64-w64-mingw32/x64
+Running under: Windows 11 x64 (build 26300)
+
+Matrix products: default
+  LAPACK version 3.12.1
+
+locale:
+[1] LC_COLLATE=English_United States.utf8 
+[2] LC_CTYPE=English_United States.utf8   
+[3] LC_MONETARY=English_United States.utf8
+[4] LC_NUMERIC=C                          
+[5] LC_TIME=English_United States.utf8    
+
+time zone: Africa/Casablanca
+tzcode source: internal
+
+attached base packages:
+[1] stats     graphics  grDevices utils     datasets  methods   base     
+
+other attached packages:
+[1] nlme_3.1-171    survival_3.8-12 joineR_1.2.9   
+
+loaded via a namespace (and not attached):
+[1] compiler_4.6.2 Matrix_1.7-6   generics_0.1.4 splines_4.6.2  grid_4.6.2    
+[6] statmod_1.5.2  lattice_0.23-1
+
+Création des objets communs (fit.joint, heart.vgm, fit.joint.se)...
+Objets communs prêts en 24.3 s.
+
+
+==================== P1 - joint() : comparaison des structures d'association ====================
+ structure sepassoc                              gamma  logLik    AIC    BIC iterations convergence temps_s
+  intslope    FALSE                    gamma_0 = 1.311 -394.71 813.42 855.96         16        TRUE    0.34
+       int    FALSE                    gamma_0 = 1.703 -417.80 857.59 896.59         10        TRUE    0.10
+      quad    FALSE                    gamma_0 = 1.439 -382.42 790.84 836.92         18        TRUE    1.60
+  intslope     TRUE gamma_0 = 1.425 ; gamma_1 = -0.955 -392.41 810.82 856.91         20        TRUE    0.42
+
+--- Interprétation ---
+Modèle intslope (association proportionnelle), convergence atteinte en 16 itérations EM, log-vraisemblance -394.71.
+gamma_0 = 1.311 : un sujet dont la trajectoire latente du marqueur est au-dessus de la moyenne prévue par ses covariables a un risque d'événement plus élevé.
+Un écart latent de +0,1 sur l'échelle du marqueur multiplie le risque instantané par exp(0,1 x 1.311) = 1.14 ; un écart d'un écart-type de l'intercept aléatoire (0.325) le multiplie par 1.53.
+Plus petit AIC parmi les structures comparées : quad (AIC = 790.84).
+Test du rapport de vraisemblance, association séparée contre proportionnelle (modèles emboîtés, 1 ddl) : LR = 4.60, p = 0.032.
+--- Temps : 2.50 s ---
+
+
+==================== P1 - summary.joint ====================
+
+Call:
+joint(data = heart.valve.jd, long.formula = log.lvmi ~ time + 
+    hs + age + sex, surv.formula = Surv(fuyrs, status) ~ hs + 
+    age + sex, model = "intslope")
+
+Random effects joint model
+ Data: heart.valve.jd 
+ Log-likelihood: -394.7107 
+
+Longitudinal sub-model fixed effects: log.lvmi ~ time + hs + age + sex                               
+(Intercept)        5.0579074802
+time              -0.0071768839
+hsStentless valve  0.0662528261
+age               -0.0002948134
+sex               -0.1742589251
+
+Survival sub-model fixed effects: Surv(fuyrs, status) ~ hs + age + sex                             
+hsStentless valve  0.17964988
+age                0.10369477
+sex               -0.01784165
+
+Latent association:                
+gamma_0 1.310768
+
+Variance components:
+        U_0         U_1    Residual 
+0.105435956 0.001746982 0.037131103 
+
+Convergence at iteration: 16 
+
+Number of observations: 988 
+Number of groups: 256 
+
+
+==================== P1 - summary.joint : composantes de variance ====================
+ composante variance ecart_type
+        U_0  0.10544     0.3247
+        U_1  0.00175     0.0418
+   Residual  0.03713     0.1927
+
+--- Interprétation ---
+988 observations longitudinales sur 256 sujets ; EM convergé en 16 itérations.
+Variance résiduelle (erreur de mesure) = 0.0371, soit un écart-type de 0.193 sur l'échelle du marqueur.
+Variance de l'intercept aléatoire U_0 = 0.1054 : au temps 0, 74 % de la variance d'une mesure vient des différences stables entre sujets (corrélation intra-sujet).
+Variance de la pente aléatoire U_1 = 0.00175 (écart-type 0.0418 par unité de temps) : les sujets n'évoluent pas tous au même rythme.
+summary() ne donne aucune erreur standard : il faut jointSE() (bootstrap).
+--- Temps : 0.00 s ---
+
+
+==================== P1 - structure de l'objet 'joint' ====================
+    composant         classe taille
+ coefficients           list      3
+      sigma.z        numeric      1
+      sigma.u random.effects  2 x 2
+       hazard        numeric     53
+       loglik           list      3
+      numIter        integer      1
+  convergence        logical      1
+        model      character      1
+     sepassoc        logical      1
+      sepests           list      2
+     compRisk        logical      1
+   sep.loglik           list      3
+     formulae           list      2
+         data      jointdata      6
+         call           call      5
+                                                                                                                                                   role
+ liste : fixed$longitudinal (beta_1), fixed$survival (beta_2), random (prédictions BLUP des effets aléatoires U_i, une ligne par sujet), latent (gamma)
+                                        VARIANCE résiduelle de l'erreur de mesure (et non un écart-type : summary(variance = FALSE) en prend la racine)
+                                                                                   matrice de variance-covariance des effets aléatoires (U_0, U_1, ...)
+                                                                           risque de base (non paramétrique) estimé à chaque temps d'événement distinct
+                                                           log-vraisemblance : jointlhood (totale) = jointy (part longitudinale) + jointn (part survie)
+                                                                                                                 nombre d'itérations de l'algorithme EM
+                                                                                                                   TRUE si l'EM a convergé avant max.it
+                                                                                                        structure d'association : int, intslope ou quad
+                                                                                             TRUE si association séparée (un gamma par effet aléatoire)
+                                                                          estimations des modèles séparés si longsep / survsep = TRUE, sinon un message
+                                                                                TRUE si deux causes d'événement (risques concurrents) ont été détectées
+                                                                                    log-vraisemblances des analyses séparées (sepy : modèle mixte seul)
+                                                                                              formules longitudinale (lformula) et de survie (sformula)
+                                                                                      objet jointdata utilisé (réutilisé par jointSE pour le bootstrap)
+                                                                                                                                   appel de la fonction
+
+--- Interprétation ---
+Objet de classe 'joint' à 15 composants.
+Effets aléatoires prédits pour 256 sujets (coefficients$random) ; risque de base estimé en 53 temps d'événement.
+Log-vraisemblance : totale -394.71 = longitudinale -104.52 + survie -290.19.
+Écarts avec l'aide ?joint.object : 'sigama.z' -> sigma.z, 'log.lik' -> loglik, 'sep.loglike' -> sep.loglik ; sigma.z est une variance.
+--- Temps : 0.00 s ---
+
+Aperçu des effets aléatoires prédits (BLUP), 5 premiers sujets :
+            U_0          U_1
+22  -0.09684756  0.004784569
+119  0.28142811 -0.013800242
+99   0.09193021 -0.004421641
+155  0.28891454 -0.014307251
+163  0.56595067 -0.025826393
+
+
+==================== P1 - tidy.joint : sortie BRUTE de joineR ====================
+    component              term      estimate std.error  statistic p.value
+ longitudinal       (Intercept)  5.0579074802    0.1076 47.0065751  0.0000
+ longitudinal              time -0.0071768839    0.0045 -1.5948631  0.1069
+ longitudinal hsStentless valve  0.0662528261    0.0418  1.5849958  0.1132
+ longitudinal               age -0.0002948134    0.0017 -0.1734196  0.8659
+ longitudinal               sex -0.1742589251    0.0474 -3.6763486  0.0002
+     survival hsStentless valve  0.1796498775    0.0418  4.2978440  0.1132
+     survival               age  0.1036947660    0.0017 60.9969212  0.8659
+     survival               sex -0.0178416485    0.0474 -0.3764061  0.0002
+  association           gamma_0  1.3107676113    0.5053  2.5940384  0.0095
+     variance               U_0  0.1054359563    0.0133         NA      NA
+     variance               U_1  0.0017469815    0.0003         NA      NA
+     variance          Residual  0.0371311031    0.0036         NA      NA
+ conf.low conf.high
+   4.8468    5.2848
+  -0.0129    0.0029
+  -0.0146    0.1283
+  -0.0041    0.0030
+  -0.2716   -0.0932
+  -0.0146    0.1283
+  -0.0041    0.0030
+  -0.2716   -0.0932
+   0.4093    2.0980
+   0.0758    0.1237
+   0.0012    0.0021
+   0.0315    0.0442
+
+
+==================== P1 - tidy.joint : sortie CORRIGÉE + HR ====================
+    component              term      estimate std.error   statistic p.value conf.low conf.high        HR    HR.low  HR.high
+ longitudinal       (Intercept)  5.0579074802    0.1076 47.00657509  0.0000   4.8468    5.2848        NA        NA       NA
+ longitudinal              time -0.0071768839    0.0045 -1.59486310  0.1069  -0.0129    0.0029        NA        NA       NA
+ longitudinal hsStentless valve  0.0662528261    0.0418  1.58499584  0.1132  -0.0146    0.1283        NA        NA       NA
+ longitudinal               age -0.0002948134    0.0017 -0.17341963  0.8659  -0.0041    0.0030        NA        NA       NA
+ longitudinal               sex -0.1742589251    0.0474 -3.67634863  0.0002  -0.2716   -0.0932        NA        NA       NA
+     survival hsStentless valve  0.1796498775    0.3459  0.51936941  0.6035  -0.2698    0.9089 1.1967983 0.7635322 2.481591
+     survival               age  0.1036947660    0.0203  5.10811655  0.0000   0.0598    0.1347 1.1092618 1.0616242 1.144193
+     survival               sex -0.0178416485    0.2612 -0.06830646  0.9455  -0.4650    0.4887 0.9823166 0.6281351 1.630196
+  association           gamma_0  1.3107676113    0.5053  2.59403842  0.0095   0.4093    2.0980 3.7090197 1.5057634 8.149854
+     variance               U_0  0.1054359563    0.0133          NA      NA   0.0758    0.1237        NA        NA       NA
+     variance               U_1  0.0017469815    0.0003          NA      NA   0.0012    0.0021        NA        NA       NA
+     variance          Residual  0.0371311031    0.0036          NA      NA   0.0315    0.0442        NA        NA       NA
+
+--- Interprétation ---
+12 paramètres : association = 1, longitudinal = 5, survival = 3, variance = 3.
+Paramètres significatifs au seuil 5 % (Wald, SE bootstrap) : longitudinal/(Intercept) (p = 0.0000), longitudinal/sex (p = 0.0002), survival/age (p = 0.0000), association/gamma_0 (p = 0.0095).
+Correction appliquée : 3 ligne(s) avaient une SE fausse dans tidy() de joineR (covariables présentes dans les deux sous-modèles).
+--- Temps : 0.00 s ---
+
+
+==================== P1 - glance.joint ====================
+   modele    logLik      AIC      BIC nobs nsubj convergence iter  k
+      int -417.7955 857.5910 896.5880  988   256        TRUE   10 11
+ intslope -394.7107 813.4214 855.9636  988   256        TRUE   16 12
+     quad -382.4181 790.8362 836.9235  988   256        TRUE   18 13
+
+--- Interprétation ---
+int : logLik = -417.80, AIC = 857.59, BIC = 896.59, 11 paramètres comptés, 988 observations, 256 sujets, convergé en 10 itérations.
+intslope : logLik = -394.71, AIC = 813.42, BIC = 855.96, 12 paramètres comptés, 988 observations, 256 sujets, convergé en 16 itérations.
+quad : logLik = -382.42, AIC = 790.84, BIC = 836.92, 13 paramètres comptés, 988 observations, 256 sujets, convergé en 18 itérations.
+Plus petit AIC : quad ; plus petit BIC : quad. Comparer AIC/BIC n'a de sens que pour des modèles ajustés sur les MÊMES données.
+--- Temps : 0.00 s ---
+
+
+==================== P1 - simjoint : structure de la sortie ====================
+List of 2
+ $ longitudinal:'data.frame':	2541 obs. of  7 variables:
+  ..$ id       : int [1:2541] 1 1 1 1 2 2 2 2 2 2 ...
+  ..$ Y        : num [1:2541] 0.595 1.019 1.463 1.567 -0.543 ...
+  ..$ time     : int [1:2541] 0 1 2 3 0 1 2 3 4 5 ...
+  ..$ intercept: num [1:2541] 1 1 1 1 1 1 1 1 1 1 ...
+  ..$ ctsxl    : num [1:2541] 0.521 0.521 0.521 0.521 -1.08 ...
+  ..$ binxl    : num [1:2541] 1 1 1 1 1 1 1 1 1 1 ...
+  ..$ ltime    : num [1:2541] 0 1 2 3 0 1 2 3 4 5 ...
+ $ survival    :'data.frame':	500 obs. of  5 variables:
+  ..$ id      : int [1:500] 1 2 3 4 5 6 7 8 9 10 ...
+  ..$ survtime: num [1:500] 3.31 8.14 4.25 10.88 6.6 ...
+  ..$ cens    : num [1:500] 0 1 0 1 0 0 0 1 1 1 ...
+  ..$ ctsx    : num [1:500] 0.5206 -1.0797 0.1392 -0.0847 -0.6666 ...
+  ..$ binx    : num [1:500] 1 1 1 0 0 1 1 0 0 0 ...
+
+
+==================== P1 - simjoint : 1 jeu simulé, vrai / estimé ====================
+         parametre  vrai  estime   ecart ecart_relatif_pct
+ long: (Intercept)  1.00  0.9619 -0.0381              -3.8
+        long: ctsx  0.50  0.5068  0.0068               1.4
+        long: binx -0.50 -0.4897  0.0103              -2.1
+        long: time  0.20  0.2110  0.0110               5.5
+        surv: ctsx  0.50  0.4683 -0.0317              -6.3
+        surv: binx -0.50 -0.4853  0.0147              -2.9
+           gamma_0  0.50  0.4698 -0.0302              -6.0
+          Var(U_0)  0.50  0.4959 -0.0041              -0.8
+          Var(U_1)  0.05  0.0509  0.0009               1.9
+   Var(résiduelle)  0.10  0.0965 -0.0035              -3.5
+
+--- Interprétation ---
+1 jeu(x) simulé(s) de 500 sujets ; 66 % d'événements en moyenne ; 2541 mesures longitudinales dans le premier jeu.
+Écart relatif médian |estimé - vrai| / vrai : 3.2 % ; le plus grand concerne surv: ctsx (-6.3 %).
+Avec une seule simulation, l'écart mélange biais et variabilité d'échantillonnage : augmentez n.rep pour mesurer un vrai biais.
+--- Temps : 1.86 s ---
+
+
+==================== P1 - simjoint : 20 jeux simulés (biais moyen) ====================
+         parametre  vrai  estime   ecart ecart_relatif_pct ecart_type_MC
+ long: (Intercept)  1.00  0.9888 -0.0112              -1.1        0.0346
+        long: ctsx  0.50  0.5023  0.0023               0.5        0.0246
+        long: binx -0.50 -0.4718  0.0282              -5.6        0.0495
+        long: time  0.20  0.1983 -0.0017              -0.8        0.0091
+        surv: ctsx  0.50  0.5160  0.0160               3.2        0.0484
+        surv: binx -0.50 -0.4847  0.0153              -3.1        0.1257
+           gamma_0  0.50  0.5117  0.0117               2.3        0.0448
+          Var(U_0)  0.50  0.5018  0.0018               0.4        0.0406
+          Var(U_1)  0.05  0.0515  0.0015               3.0        0.0044
+   Var(résiduelle)  0.10  0.0986 -0.0014              -1.4        0.0034
+
+--- Interprétation ---
+20 jeu(x) simulé(s) de 500 sujets ; 64 % d'événements en moyenne ; 2541 mesures longitudinales dans le premier jeu.
+Écart relatif médian |estimé - vrai| / vrai : 1.8 % ; le plus grand concerne long: binx (-5.6 %).
+L'écart moyen sur les répétitions estime le biais ; l'écart-type Monte-Carlo mesure la variabilité de l'estimateur.
+--- Temps : 36.83 s ---
+
+
+==================== P2 - jointSE (n.boot = 30) ====================
+    Component         Parameter Estimate     SE p-value 95%Lower 95%Upper
+ Longitudinal       (Intercept)   5.0579 0.1076  0.0000   4.8468   5.2848
+                           time  -0.0072 0.0045  0.1069  -0.0129   0.0029
+              hsStentless valve   0.0663 0.0418  0.1132  -0.0146   0.1283
+                            age  -0.0003 0.0017  0.8659  -0.0041   0.0030
+                            sex  -0.1743 0.0474  0.0002  -0.2716  -0.0932
+      Failure hsStentless valve   0.1796 0.3459  0.6035  -0.2698   0.9089
+                            age   0.1037 0.0203  0.0000   0.0598   0.1347
+                            sex  -0.0178 0.2612  0.9455  -0.4650   0.4887
+  Association           gamma_0   1.3108 0.5053  0.0095   0.4093   2.0980
+     Variance               U_0   0.1054 0.0133      NA   0.0758   0.1237
+                            U_1   0.0017 0.0003      NA   0.0012   0.0021
+                       Residual   0.0371 0.0036      NA   0.0315   0.0442
+
+--- Interprétation ---
+30 réplications bootstrap en 10.5 s (0.35 s par réplication) ; estimation : 35 s pour n.boot = 100, 2.9 min pour n.boot = 500.
+gamma = 1.311, SE = 0.505, IC bootstrap 95 % [0.409 ; 2.098], p = 0.0095 : l'IC exclut 0, l'association entre marqueur et survie est significative.
+Pas de p-valeur pour les variances (U_*, Residual) : un test de Wald n'est pas adapté à un paramètre contraint à être positif.
+Avec n.boot = 30 (< 100), les bornes des IC reposent sur très peu de valeurs extrêmes : elles sont instables. Utilisez au moins 100 à 200 réplications pour le rapport final.
+Avertissement(s) de joineR : Fewer than 100 bootstrap samples: confidence intervals may be unreliable
+--- Temps : 10.48 s ---
+
+
+==================== P2 - to.unbalanced (mental) ====================
+         format lignes colonnes mesures_NA
+ large (entrée)    150       11        215
+  long (sortie)    900        7        215
+
+--- Interprétation ---
+150 sujets x 6 temps = 900 lignes au format long (7 colonnes : id, time, Y, treat, n.obs, surv.time, cens.ind).
+Les 215 valeurs manquantes du format large deviennent 215 lignes avec Y = NA : to.unbalanced garde une ligne par sujet et par temps prévu, même sans mesure.
+Avant jointdata() ou lme(), retirez ces lignes (long[!is.na(long$Y), ]) ou laissez la fonction les ignorer si elle le fait.
+--- Temps : 0.00 s ---
+
+Premières lignes du format long :
+  id time  Y treat n.obs surv.time cens.ind
+1  1    0 55     2     1     0.704        0
+2  1    1 NA     2     1     0.704        0
+3  1    2 NA     2     1     0.704        0
+4  1    4 NA     2     1     0.704        0
+5  1    6 NA     2     1     0.704        0
+6  1    8 NA     2     1     0.704        0
+7  2    0 44     1     1     0.740        0
+8  2    1 NA     1     1     0.740        0
+
+
+==================== P2 - to.balanced (aller-retour mental + contre-exemple heart.valve) ====================
+                                   jeu lignes colonnes NA_mesures
+                mental large (origine)    150       11        215
+                           mental long    900        7        215
+                 mental large (retour)    150       11        215
+ heart.valve large (temps irréguliers)    256      785     199716
+
+--- Interprétation ---
+Aller-retour mental : valeurs identiques, aucune perte d'information (215 mesures manquantes avant comme après).
+Noms des colonnes au retour : id, Y.t0, Y.t1, Y.t2, Y.t4, Y.t6, Y.t8, treat, n.obs, surv.time, cens.ind.
+heart.valve : 256 sujets mais 785 colonnes au format large, dont 99.5 % de NA : avec des temps irréguliers, chaque temps distinct devient une colonne. Le format large n'a de sens que pour un plan équilibré (mêmes temps pour tous).
+--- Temps : 0.12 s ---
+
+
+==================== P2 - summarybal (mental) ====================
+ temps n_observes pct_manquant moyenne variance moy_treat=1 n_treat=1 moy_treat=2 n_treat=2 moy_treat=3 n_treat=3
+     0        150          0.0   55.77   132.12       55.44        50       56.60        50       55.28        50
+     1        148          1.3   53.03   152.74       56.96        49       53.18        49       49.04        50
+     2        127         15.3   50.37   167.54       53.61        38       51.18        44       46.84        45
+     4        108         28.0   48.63   168.67       52.40        30       50.75        40       43.42        38
+     6         84         44.0   46.94   228.88       55.43        23       45.93        28       41.88        33
+     8         68         54.7   46.03   181.49       52.56        16       44.64        25       43.44        27
+
+--- Interprétation ---
+Moyenne du score : 55.8 à t = 0, 46.0 à t = 8 ; variance de 132.1 à 228.9.
+Mesures observées : 150 à t = 0, 68 à t = 8 (55 % manquantes en fin d'étude) : ce sont des sorties d'étude.
+Corrélation entre temps : 0.59 entre les deux premiers temps, 0.30 entre le premier et le dernier : elle diminue quand l'écart de temps augmente (corrélation sérielle), sans tomber à 0 (effet sujet stable).
+Attention : si les patients qui sortent sont les plus graves (sortie informative), la moyenne des présents baisse artificiellement. C'est la motivation du modèle conjoint.
+--- Temps : 0.02 s ---
+
+Matrice de corrélation entre temps :
+     [,1] [,2] [,3] [,4] [,5] [,6]
+[1,] 1.00 0.59 0.45 0.42 0.34 0.30
+[2,] 0.59 1.00 0.78 0.68 0.66 0.61
+[3,] 0.45 0.78 1.00 0.80 0.71 0.62
+[4,] 0.42 0.68 0.80 1.00 0.81 0.74
+[5,] 0.34 0.66 0.71 0.81 1.00 0.87
+[6,] 0.30 0.61 0.62 0.74 0.87 1.00
+
+
+==================== P2 - subset.jointdata (décédés / censurés) ====================
+                 groupe sujets mesures mesures_par_sujet moyenne_Y moyenne_derniere_mesure
+ événement (status = 1)     54     161              2.98     5.108                   5.106
+   censuré (status = 0)    202     827              4.09     4.982                   4.968
+                   tous    256     988              3.86     5.002                   4.997
+
+--- Interprétation ---
+54 sujets avec événement et 202 censurés ; les deux sous-objets restent de classe 'jointdata'.
+Moyenne de log.lvmi : 5.108 chez les sujets avec événement contre 4.982 chez les censurés (dernière mesure : 5.106 contre 4.968).
+Les sujets avec événement ont 2.98 mesures en moyenne contre 4.09 : ils sortent plus tôt de l'étude.
+subj.subset doit contenir des identifiants uniques (pas de doublons).
+--- Temps : 0.01 s ---
+
+
+==================== P2 - sample.jointdata (20 sujets) ====================
+                                      jeu sujets mesures evenements        ids_exemple
+                                  complet    256     988         54      1, 2, 3, 4, 5
+ échantillon (size = 20, replace = FALSE)     20      63          1 15, 20, 37, 45, 55
+
+--- Interprétation ---
+Échantillon de 20 sujets sur 256 (63 mesures, 1 événements), graine 94561 : reproductible.
+--- Temps : 0.00 s ---
+
+
+==================== P2 - sample.jointdata (100 sujets, temps de joint) ====================
+                                       jeu sujets mesures evenements       ids_exemple temps_joint_s gamma
+                                   complet    256     988         54     1, 2, 3, 4, 5          0.39 1.311
+ échantillon (size = 100, replace = FALSE)    100     368         19 7, 13, 14, 20, 21          0.15 1.066
+
+--- Interprétation ---
+Échantillon de 100 sujets sur 256 (368 mesures, 19 événements), graine 1 : reproductible.
+joint() : 0.15 s sur l'échantillon contre 0.39 s sur les données complètes ; gamma = 1.066 contre 1.311. Un sous-échantillon sert à tester un code (ex. jointSE) rapidement, pas à conclure.
+--- Temps : 0.72 s ---
+
+
+==================== P2 - summary.jointdata (heart.valve.jd, non équilibré) ====================
+                  element                                                             contenu
+                   sujets                                                                 256
+ variables longitudinales                              time ( numeric ), log.lvmi ( numeric )
+               événements                                                                  54
+                 censures                                                                 202
+      covariables de base                     age ( numeric ), hs ( factor ), sex ( integer )
+          temps de mesure Unbalanced longitudinal study or more than twenty observation times
+
+--- Interprétation ---
+256 sujets, 988 mesures longitudinales (dont 0 manquantes) ; 54 événements (21.1 %) et 202 censures (statut lu dans la colonne 'status').
+Temps : Unbalanced longitudinal study or more than twenty observation times
+Vérifier les classes : un facteur (ex. hs) donnera un coefficient par modalité non référence dans joint().
+--- Temps : 0.00 s ---
+
+
+==================== P2 - summary.jointdata (mental.jd, équilibré) ====================
+                  element                         contenu
+                   sujets                             150
+ variables longitudinales time ( numeric ), Y ( integer )
+               événements                              63
+                 censures                              87
+      covariables de base               treat ( integer )
+          temps de mesure                0, 1, 2, 4, 6, 8
+
+--- Interprétation ---
+150 sujets, 900 mesures longitudinales (dont 215 manquantes) ; 63 événements (42.0 %) et 87 censures (statut lu dans la colonne 'cens.ind').
+Temps : 0, 1, 2, 4, 6, 8
+Vérifier les classes : un facteur (ex. hs) donnera un coefficient par modalité non référence dans joint().
+--- Temps : 0.00 s ---
+Figure enregistrée : ./sorties/figures/p3_plot_jointdata.png 
+Figure enregistrée : ./sorties/figures/p3_lines_statut.png 
+Figure enregistrée : ./sorties/figures/p3_lines_echantillon.png 
+Figure enregistrée : ./sorties/figures/p3_points_jointdata.png 
+Figure enregistrée : ./sorties/figures/p3_plot_vargm.png 
+Figure enregistrée : ./sorties/figures/p3_plot_vargm_points.png 
+
+
+==================== P3 - lecture du variogramme ====================
+ classe_u paires v_moyen part_de_sigma2_pct
+  [0,0.5]     71  0.0522               38.6
+  (0.5,1]    295  0.0266               19.7
+    (1,2]    524  0.0414               30.6
+    (2,3]    439  0.0390               28.8
+    (3,4]    319  0.0493               36.4
+    (4,6]    397  0.0543               40.1
+    (6,8]    130  0.0872               64.4
+  (8,Inf]     14  0.1478              109.2
+
+--- Interprétation ---
+2189 paires de mesures intra-sujet ; variance totale sigma2 = 0.1354.
+Effet pépite (moyenne de v pour u <= 1 an) = 0.0316, soit 23 % de sigma2 : c'est l'ordre de grandeur de l'erreur de mesure.
+Écart sigma2 - pépite = 0.1038 (77 %) : variance stable entre sujets, justifie un intercept aléatoire.
+Pour u > 4 ans, v moyen = 0.0647 contre 0.0316 pour u <= 1 an : le variogramme monte avec l'écart de temps, donc les mesures d'un même sujet divergent avec le temps : cela plaide pour model = "intslope" plutôt que "int".
+Les dernières classes (grands u) contiennent peu de paires : leurs moyennes sont instables.
+--- Temps : 0.00 s ---
+
+
+==================== P3 - comparaison conjoint / lme seul / Cox seul (+ bonus) ====================
+                                               composante                  parametre separe_est separe_se           separe_ic joint_est joint_se_boot
+                      longitudinal (lme seul vs conjoint)                (Intercept)     5.0674    0.1170   [4.8381 ; 5.2966]    5.0579        0.1076
+                      longitudinal (lme seul vs conjoint)                       time    -0.0089    0.0049  [-0.0185 ; 0.0008]   -0.0072        0.0045
+                      longitudinal (lme seul vs conjoint)          hsStentless valve     0.0673    0.0455  [-0.0218 ; 0.1564]    0.0663        0.0418
+                      longitudinal (lme seul vs conjoint)                        age    -0.0004    0.0019  [-0.0040 ; 0.0033]   -0.0003        0.0017
+                      longitudinal (lme seul vs conjoint)                        sex    -0.1754    0.0458 [-0.2652 ; -0.0857]   -0.1743        0.0474
+                            survie (Cox seul vs conjoint)          hsStentless valve     0.1101    0.3107  [-0.4988 ; 0.7190]    0.1796        0.3459
+                            survie (Cox seul vs conjoint)                        age     0.1005    0.0178   [0.0655 ; 0.1355]    0.1037        0.0203
+                            survie (Cox seul vs conjoint)                        sex    -0.0105    0.2983  [-0.5951 ; 0.5741]   -0.0178        0.2612
+                    association (pas d'équivalent séparé)                    gamma_0         NA        NA                <NA>    1.3108        0.5053
+ bonus : Cox, marqueur dépendant du temps (LOCF) vs gamma log.lvmi (dernière valeur)     1.1642    0.4003   [0.3796 ; 1.9489]    1.3108        0.5053
+       joint_ic_boot ecart_pct
+   [4.8468 ; 5.2848]   -0.1865
+  [-0.0129 ; 0.0029]   19.1248
+  [-0.0146 ; 0.1283]   -1.5123
+  [-0.0041 ; 0.0030]   25.6334
+ [-0.2716 ; -0.0932]    0.6536
+  [-0.2698 ; 0.9089]   63.1557
+   [0.0598 ; 0.1347]    3.1992
+  [-0.4650 ; 0.4887]  -69.9834
+   [0.4093 ; 2.0980]        NA
+   [0.4093 ; 2.0980]   12.5848
+
+--- Interprétation ---
+Pente moyenne de log.lvmi : -0.0089 par unité de temps avec lme seul contre -0.0072 avec le modèle conjoint (écart 19 %).
+Sens attendu : l'analyse séparée accentue la pente, car les sujets aux valeurs élevées meurent et sortent de l'étude, et les survivants mesurés tard ont des valeurs plus basses. Le modèle conjoint relie la sortie au niveau latent du marqueur et corrige ce biais de sortie informative.
+Mais l'écart (0.0017) est inférieur à une erreur standard (0.0045) : ici, la correction ne change pas les conclusions sur le marqueur.
+Survie : hsStentless valve HR 1.116 (Cox seul) contre 1.197 (conjoint) ; age HR 1.106 (Cox seul) contre 1.109 (conjoint) ; sex HR 0.990 (Cox seul) contre 0.982 (conjoint).
+gamma = 1.311, SE bootstrap 0.505, IC [0.4093 ; 2.0980] : information que les modèles séparés ignorent (ils supposent gamma = 0).
+Bonus : le Cox avec la dernière valeur observée donne 1.164 (HR 3.20 pour +1 unité) contre gamma = 1.311. Ce ne sont pas exactement les mêmes paramètres (gamma porte sur l'écart latent du sujet à la moyenne de son groupe, le Cox sur la valeur mesurée), mais tous deux mesurent le lien marqueur-risque. Le coefficient du Cox est tiré vers 0 (dilution par l'erreur de mesure) et la valeur reste figée entre deux visites ; le modèle conjoint utilise une trajectoire latente sans erreur et continue dans le temps. 254 intervalle(s) avant la première mesure exclus (0 événement(s)).
+Log-vraisemblances : la part longitudinale du modèle conjoint (jointy) se compare à celle du lme seul (ML, mêmes données) ; la vraisemblance partielle de coxph n'est PAS sur la même échelle que la part survie du modèle conjoint (qui inclut le risque de base) : on ne les additionne pas pour un test.
+--- Temps : 0.10 s ---
+
+Log-vraisemblances :
+                                 modele  logLik
+                      conjoint : totale -394.71
+ conjoint : part longitudinale (jointy) -104.52
+        conjoint : part survie (jointn) -290.19
+                          lme seul (ML) -104.45
+     Cox seul (vraisemblance PARTIELLE) -240.43
+
+Cox avec marqueur dépendant du temps (bonus) :
+                        coef exp(coef)   se(coef)          z     Pr(>|z|)
+hsStentless valve 0.03083759  1.031318 0.31289907 0.09855444 9.214920e-01
+age               0.10766396  1.113673 0.01884246 5.71390098 1.104153e-08
+sex               0.14139251  1.151877 0.31006553 0.45600847 6.483839e-01
+marqueur_         1.16424955  3.203518 0.40033391 2.90819617 3.635202e-03
+
+
+FIN : toutes les analyses de l'équipe 3 ont été exécutées.

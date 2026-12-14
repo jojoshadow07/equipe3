@@ -1,0 +1,84 @@
+% =====================================================================
+% preambule_equipe3.tex : paquets et réglages utilisés par equipe3_section.tex
+% À inclure dans le préambule du rapport, APRÈS inputenc / fontenc / babel
+% et AVANT hyperref :      \input{equipe3/preambule_equipe3}
+% Compilateur : pdfLaTeX (défaut d'Overleaf). Fonctionne aussi avec XeLaTeX/LuaLaTeX.
+% Aucun paquet n'est chargé avec des options : pas de conflit d'options
+% si le préambule du rapport charge déjà l'un d'eux.
+% =====================================================================
+
+\usepackage{amsmath}
+\usepackage{amssymb}
+\usepackage{graphicx}
+\usepackage{xcolor}
+\usepackage{array}
+\usepackage{booktabs}
+\usepackage{xltabular}     % tableaux longs (coupés entre pages) à largeur fixe
+\usepackage{listings}      % code R
+\usepackage{fancyvrb}      % sorties console
+\usepackage{adjustbox}     % réduit une sortie trop large à la largeur de la page
+\usepackage{newunicodechar}
+
+% Les figures sont cherchées dans ces dossiers (selon l'emplacement des fichiers sur Overleaf)
+\graphicspath{{figures/}{equipe3/figures/}{latex/figures/}}
+
+% Lignes un peu plus souples : évite les débordements dus au code en ligne
+\setlength{\emergencystretch}{3em}
+
+% Colonne de texte long, alignée à gauche, pour xltabular
+\newcolumntype{L}{>{\raggedright\arraybackslash}X}
+
+% ---- Caractères Unicode du texte (nécessaires avec pdfLaTeX) ----
+\newunicodechar{γ}{\ensuremath{\gamma}}
+\newunicodechar{β}{\ensuremath{\beta}}
+\newunicodechar{ε}{\ensuremath{\varepsilon}}
+\newunicodechar{θ}{\ensuremath{\theta}}
+\newunicodechar{λ}{\ensuremath{\lambda}}
+\newunicodechar{σ}{\ensuremath{\sigma}}
+\newunicodechar{Σ}{\ensuremath{\Sigma}}
+\newunicodechar{Φ}{\ensuremath{\Phi}}
+\newunicodechar{₀}{\ensuremath{_0}}
+\newunicodechar{₁}{\ensuremath{_1}}
+\newunicodechar{₂}{\ensuremath{_2}}
+\newunicodechar{−}{\ensuremath{-}}
+\newunicodechar{≈}{\ensuremath{\approx}}
+\newunicodechar{≤}{\ensuremath{\leq}}
+\newunicodechar{→}{\ensuremath{\rightarrow}}
+\newunicodechar{√}{\ensuremath{\surd}}
+
+% ---- Code R (listings) ----
+% Charger la définition du langage R ici, dans le préambule : chargée plus tard,
+% elle casse avec babel-french (« ! » y devient actif → « Improper alphabetic constant »).
+\lstloadlanguages{R}
+\definecolor{eTroisFond}{gray}{0.96}
+\definecolor{eTroisCadre}{gray}{0.75}
+\definecolor{eTroisCommentaire}{rgb}{0.25,0.45,0.25}
+\definecolor{eTroisChaine}{rgb}{0.60,0.15,0.15}
+\definecolor{eTroisMotCle}{rgb}{0.10,0.20,0.60}
+\lstdefinestyle{eTroisR}{
+  language=R,
+  basicstyle=\ttfamily\footnotesize,
+  keywordstyle=\color{eTroisMotCle}\bfseries,
+  commentstyle=\color{eTroisCommentaire}\itshape,
+  stringstyle=\color{eTroisChaine},
+  backgroundcolor=\color{eTroisFond},
+  frame=single, rulecolor=\color{eTroisCadre},
+  breaklines=true, breakatwhitespace=false, columns=fullflexible, keepspaces=true,
+  showstringspaces=false, upquote=true,
+  aboveskip=0.6\baselineskip, belowskip=0.6\baselineskip,
+  % mots-clés réduits à la syntaxe de R (sinon data, time, log… seraient colorés)
+  keywords={function,if,else,for,while,repeat,in,next,break,return,TRUE,FALSE,NULL,NA,library},
+  alsoletter={.},
+  otherkeywords={<-},
+  literate={é}{{\'e}}1 {è}{{\`e}}1 {ê}{{\^e}}1 {à}{{\`a}}1 {â}{{\^a}}1
+           {ç}{{\c{c}}}1 {ô}{{\^o}}1 {î}{{\^i}}1 {ù}{{\`u}}1 {û}{{\^u}}1
+           {É}{{\'E}}1 {À}{{\`A}}1 {œ}{{\oe}}1 {«}{{\guillemotleft}}1 {»}{{\guillemotright}}1
+           {−}{{-}}1 {–}{{-}}1 {≈}{{$\approx$}}1
+}
+
+% ---- Sorties console : texte brut sur fond gris, réduit si plus large que la page ----
+\newcommand{\eTroisSortie}[1]{%
+  \par\smallskip\noindent
+  \begin{adjustbox}{margin=4pt, bgcolor=eTroisFond, max width=\linewidth}%
+    \BUseVerbatim[fontsize=\footnotesize]{#1}%
+  \end{adjustbox}\par\smallskip}

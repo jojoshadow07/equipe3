@@ -1,0 +1,16 @@
+\subsection{Checklist finale}
+\label{e3-8}
+
+\begin{itemize}
+  \item[$\boxtimes$] \textbf{16 fonctions couvertes}, chacune avec explication, exemple exécuté, sortie réelle et interprétation : joint, jointSE, summary.joint, tidy.joint, glance.joint, simjoint, to.balanced, to.unbalanced, summarybal, subset.jointdata, sample.jointdata, summary.jointdata, plot.jointdata, lines.jointdata, points.jointdata, plot.vargm.
+  \item[$\boxtimes$] Structure de l'objet \texttt{joint} décrite à partir des noms réels (\texttt{names(\allowbreak{}fit.\allowbreak{}joint)}).
+  \item[$\boxtimes$] Modèle mathématique écrit ; 3 structures (\texttt{int}, \texttt{intslope}, \texttt{quad}) et \texttt{sepassoc} ajustées et comparées.
+  \item[$\boxtimes$] \textbf{jointSE} : \texttt{n.\allowbreak{}boot = 30}, \texttt{set.\allowbreak{}seed(\allowbreak{}2026)}, temps mesuré (10,5 s), extrapolation à 100 et 500 réplications, limite d'un petit \texttt{n.\allowbreak{}boot} expliquée.
+  \item[$\boxtimes$] \textbf{simjoint} : paramètres connus, réajustement, tableau vrai / estimé / écart, biais sur 20 répétitions.
+  \item[$\boxtimes$] \textbf{Comparaison} conjoint / lme seul / Cox seul interprétée, avec le bonus Cox dépendant du temps et la discussion sur les log-vraisemblances.
+  \item[$\boxtimes$] Scripts conformes au format commun ; \texttt{run\_\allowbreak{}equipe3.\allowbreak{}R} s'exécute de bout en bout sans erreur.
+  \item[$\boxtimes$] README équipe 4 avec mini Shiny testé.
+  \item[$\boxtimes$] Écarts avec la documentation signalés (bug de \texttt{tidy}, aide de \texttt{mental}, \texttt{sample.\allowbreak{}jointdata}, \texttt{joint.\allowbreak{}object}, \texttt{simjoint}).
+  \item[$\square$] \textbf{À valider avec l'équipe 2} : noms \texttt{heart.\allowbreak{}valve.\allowbreak{}jd} et \texttt{heart.\allowbreak{}vgm}, colonnes du contrat, variogramme calculé sur les résidus.
+  \item[$\square$] \textbf{À décider en groupe} : garder \texttt{intslope} comme référence (choix argumenté ici) ou présenter \texttt{quad} (meilleur AIC) ; passer \texttt{n.\allowbreak{}boot} à 100–200 pour le rapport final (≈ 35–70 s).
+\end{itemize}
